@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explain It Differently: Requirements &amp; Scrum Backlog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8ef;--card:#fff;--ink:#2a2118;--mute:#6f6354;--line:#f1e3d0;--or:#f08a00;--or2:#ffb23f;--orbg:#fff0d9;--pu:#6d3bd2;--pubg:#efe8ff;--gr:#0f9d6e;--grbg:#dcf5ea;--rd:#d6365c;--rdbg:#ffe3ea;--bl:#2f6fed;--blbg:#e2ecff;--sh:0 6px 18px rgba(120,70,0,.10);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15110c;--card:#201a13;--ink:#f6ece0;--mute:#b3a592;--line:#3a2f22;--orbg:#3a2a10;--pubg:#2b2146;--grbg:#12342a;--rdbg:#43202b;--blbg:#1c2b4d;--sh:0 6px 18px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#15110c;--card:#201a13;--ink:#f6ece0;--mute:#b3a592;--line:#3a2f22;--orbg:#3a2a10;--pubg:#2b2146;--grbg:#12342a;--rdbg:#43202b;--blbg:#1c2b4d;--sh:0 6px 18px rgba(0,0,0,.4)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 56px}
+header{background:linear-gradient(120deg,#f59e0b,#f97316 60%,#ea580c);color:#fff;padding:44px 20px 78px;position:relative;overflow:hidden;clip-path:ellipse(120% 100% at 50% 0)}
+header .in{max-width:1040px;margin:0 auto;position:relative;z-index:1}
+header:before{content:"";position:absolute;right:-60px;top:-70px;width:300px;height:300px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+header:after{content:"";position:absolute;right:90px;bottom:-110px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.12)}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 6px;font-weight:700;line-height:1.15}
+header p{margin:0;font-size:16px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{background:rgba(255,255,255,.22);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:500}
+main{margin-top:-46px;position:relative;z-index:2}
+section{margin-top:28px}
+h2{font-size:22px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--orbg);display:grid;place-items:center;font-size:17px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:18px 20px;border:1px solid var(--line)}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p,.card li{color:var(--mute);margin:0;font-size:14px}
+.card ul{margin:8px 0 0;padding-left:18px}
+.pill{display:inline-block;border-radius:99px;padding:2px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.good{background:var(--grbg);color:var(--gr)}.warn{background:var(--rdbg);color:var(--rd)}.mid{background:var(--orbg);color:var(--or)}.ai{background:var(--pubg);color:var(--pu)}.info{background:var(--blbg);color:var(--bl)}
+.stat{text-align:center}.stat b{display:block;font-size:30px;color:var(--or);line-height:1.1}.stat span{font-size:13px;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.node{flex:1 1 140px;border-radius:14px;padding:12px;font-size:13px;color:var(--ink);min-width:130px}
+.node b{display:block;font-size:14px;margin-bottom:2px}
+.arr{align-self:center;color:var(--mute);font-weight:700}
+.n1{background:var(--blbg)}.n2{background:var(--orbg)}.n3{background:var(--pubg)}.n4{background:var(--grbg)}.n5{background:var(--rdbg)}
+.fail{margin-top:10px;font-size:13px;color:var(--rd);border:1.5px dashed var(--rd);border-radius:12px;padding:6px 12px;text-align:center}
+/* tables */
+.tw{overflow-x:auto;border-radius:18px;box-shadow:var(--sh);background:var(--card);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th{background:var(--orbg);text-align:left;padding:10px 14px;font-size:13px}
+td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+td.m{color:var(--mute)}
+.uc{background:var(--orbg);color:var(--or);font-weight:700;border-radius:8px;padding:2px 9px;font-size:12px}
+.sprint-tag{font-weight:600;font-size:12px;color:var(--mute)}.ex{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--orbg);border-radius:12px;padding:10px 14px;margin-top:12px;color:var(--ink)}.ex b{color:var(--pu)}
+/* priority bar */
+.prio{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.prio div{display:grid;place-items:center;color:#fff;font-size:10px;font-weight:600}
+/* sprints */
+.tl{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));position:relative}
+.sp{border-radius:18px;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);overflow:hidden}
+.sp .h{padding:12px 16px;color:#fff;font-weight:600}
+.sp .h small{display:block;font-weight:400;opacity:.9;font-size:12px}
+.sp .b{padding:14px 16px}
+.sp .goal{font-size:13px;color:var(--mute);margin:0 0 8px}
+.sp ul{margin:0;padding-left:18px;font-size:13px;color:var(--mute)}
+.sp li{margin-bottom:4px}
+.s1 .h{background:linear-gradient(120deg,#2f6fed,#5b8cff)}.s2 .h{background:linear-gradient(120deg,#6d3bd2,#9a6bff)}.s3 .h{background:linear-gradient(120deg,#0f9d6e,#2cc592)}.s4 .h{background:linear-gradient(120deg,#f08a00,#ff6a2b)}
+.track{display:flex;gap:4px;margin-bottom:14px}
+.track span{flex:1;height:10px;border-radius:99px}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.pick{border-left:6px solid var(--gr)}.skip{border-left:6px solid var(--rd)}.alt{border-left:6px solid var(--or)}
+footer{text-align:center;color:var(--mute);font-size:12px;margin-top:36px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Explain It Differently</h1>
+<p>System requirements &amp; Scrum backlog · same idea, explained your way</p>
+<div class="chips"><span class="chip">8 weeks · 4 sprints × 2 weeks</span><span class="chip">Svelte PWA · Go</span><span class="chip">PostgreSQL · Qdrant · Redis</span><span class="chip">Privacy-first AI</span></div>
+</div></header>
+<div class="wrap"><main>
+
+<section>
+<div class="grid g4">
+<div class="card stat"><b>19</b><span>use cases</span></div>
+<div class="card stat"><b>4</b><span>two-week sprints</span></div>
+<div class="card stat"><b>3</b><span>databases, one job each</span></div>
+<div class="card stat"><b>2</b><span>release gates: consent, privacy</span></div>
+</div>
+<div class="card" style="margin-top:14px"><p><b style="color:var(--ink)">What it is.</b> An AI-powered learning app that re-explains complex concepts in different styles, tailored to each learner’s profile. Sensitive details are replaced with placeholders before text leaves the system, so privacy is part of the product, not an add-on.</p></div>
+</section>
+
+<section>
+<h2><i>🧱</i>Technology stack</h2>
+<div class="grid g3">
+<div class="card"><div class="top"><h3>Frontend</h3><span class="pill good">Svelte PWA</span></div><p>Svelte, HTML, LESS, compiled via Vite or Rollup.</p><ul><li>Light vanilla-JS output suits a fast PWA.</li><li>Offline caching of saved explanations and flashcards; installable on mobile.</li></ul></div>
+<div class="card"><div class="top"><h3>Backend</h3><span class="pill mid">Go</span></div><p>Concurrent SSE streaming of LLM output.</p><ul><li>Owns the prompt compiler, redaction pipeline and LLM client.</li><li>Provider-agnostic LLM interface; a local LLM is used for the demo.</li></ul></div>
+<div class="card"><div class="top"><h3>PostgreSQL</h3><span class="pill info">Source of truth</span></div><p>Accounts and all non-vector data.</p><ul><li>Users, consent records, profiles, chats, feedback, library metadata, flashcards, usage.</li></ul></div>
+<div class="card"><div class="top"><h3>Qdrant</h3><span class="pill ai">Vectors</span></div><p>Embeddings for similar-topic and library search (UC9).</p><ul><li>Embeds redacted text only.</li><li>Cleared on account deletion (UC17).</li></ul></div>
+<div class="card"><div class="top"><h3>Redis</h3><span class="pill warn">Optimization</span></div><p>Last layer, added for speed and protection.</p><ul><li>Response and embedding caching.</li><li>Rate limits and usage caps; short-lived data.</li></ul></div>
+<div class="card"><div class="top"><h3>LLM &amp; OCR</h3><span class="pill good">Local first</span></div><p>Local LLM for the demo, behind a swappable interface.</p><ul><li>OCR extracts text before redaction and prompting.</li></ul></div>
+</div>
+</section>
+
+<section>
+<h2><i>🔀</i>AI pipeline with privacy placeholders</h2>
+<div class="card">
+<div class="flow">
+<div class="node n1"><b>User input</b>Text, topic, document or photo</div><span class="arr">›</span>
+<div class="node n2"><b>Go backend</b>Validate; build prompt from profile</div><span class="arr">›</span>
+<div class="node n5"><b>Redact</b>Sensitive data → placeholders (UC12)</div><span class="arr">›</span>
+<div class="node n3"><b>LLM</b>Streamed via SSE; timeout and retries</div><span class="arr">›</span>
+<div class="node n4"><b>Validate &amp; restore</b>Check output; put real values back</div>
+</div>
+<div class="fail">Timeout, rate limit or invalid output → safe fallback (UC18)</div>
+<div class="ex">Sara Ahmadi, phone 0912 000 0000, asks about recursion<br>→ sent to the LLM as: <b>[PERSON_1]</b>, phone <b>[PHONE_1]</b>, asks about recursion</div>
+</div>
+</section>
+
+<section>
+<h2><i>📋</i>Use cases &amp; prioritized backlog</h2>
+<div class="card" style="padding-bottom:12px"><p><b style="color:var(--ink)">P-number = implementation order.</b> MoSCoW labels are kept; order follows dependencies and release gates. UC14 is labelled Must because no data may be collected without agreements. W means “would”: planned, and built last.</p>
+<div class="prio"><div style="flex:9;background:var(--rd)">Must 9</div><div style="flex:4;background:var(--or)">Should 4</div><div style="flex:2;background:var(--bl)">Could 2</div><div style="flex:4;background:var(--pu)">Would 4</div></div></div>
+<div class="tw" style="margin-top:14px"><table>
+<tr><th>Order</th><th>UC</th><th>Actor</th><th>Description</th><th>MoSCoW</th><th>Sprint</th></tr>
+<tr><td class="m">P1</td><td><span class="uc">UC1</span></td><td>Learner</td><td>Auth: account, email verification and 2FA.</td><td><span class="pill warn">M</span></td><td class="sprint-tag">S1</td></tr><tr><td class="m">P2</td><td><span class="uc">UC14</span></td><td>Learner</td><td>User agreements accepted before any data is collected (release gate).</td><td><span class="pill warn">M</span></td><td class="sprint-tag">S1</td></tr><tr><td class="m">P3</td><td><span class="uc">UC2</span></td><td>Learner</td><td>Learning profile: level, goals, interests, role, background.</td><td><span class="pill warn">M</span></td><td class="sprint-tag">S1</td></tr><tr><td class="m">P4</td><td><span class="uc">UC3</span></td><td>Learner</td><td>Create a titled chat from a concept, pasted text, or uploaded document/photo (OCR). <span class='pill ai'>AI</span></td><td><span class="pill warn">M</span></td><td class="sprint-tag">S1</td></tr><tr><td class="m">P5</td><td><span class="uc">UC4a</span></td><td>Learner</td><td>Choose a response style: simple, analogy, story, step-by-step, expert. <span class='pill ai'>AI</span></td><td><span class="pill mid">S</span></td><td class="sprint-tag">S2</td></tr><tr><td class="m">P6</td><td><span class="uc">UC5</span></td><td>Learner</td><td>Receive a streamed AI explanation in the chosen style. <span class='pill ai'>AI</span></td><td><span class="pill warn">M</span></td><td class="sprint-tag">S2</td></tr><tr><td class="m">P7</td><td><span class="uc">UC6</span></td><td>Learner</td><td>Ask follow-up questions without regenerating the first response. <span class='pill ai'>AI</span></td><td><span class="pill warn">M</span></td><td class="sprint-tag">S2</td></tr><tr><td class="m">P8</td><td><span class="uc">UC7</span></td><td>Learner</td><td>Regenerate from a different angle that avoids earlier approaches. <span class='pill ai'>AI</span></td><td><span class="pill warn">M</span></td><td class="sprint-tag">S2</td></tr><tr><td class="m">P9</td><td><span class="uc">UC4b</span></td><td>Learner</td><td>Define or pick an AI persona (“explain like I am…”). Pairs with styles. <span class='pill ai'>AI</span></td><td><span class="pill info">C</span></td><td class="sprint-tag">S2</td></tr><tr><td class="m">P10</td><td><span class="uc">UC8</span></td><td>Learner</td><td>Quick-check quiz in the same context, in its own interface. <span class='pill ai'>AI</span></td><td><span class="pill mid">S</span></td><td class="sprint-tag">S3</td></tr><tr><td class="m">P11</td><td><span class="uc">UC9</span></td><td>Learner</td><td>Save, label and semantically search explanations in a personal library.</td><td><span class="pill info">C</span></td><td class="sprint-tag">S3</td></tr><tr><td class="m">P12</td><td><span class="uc">UC16</span></td><td>Learner</td><td>Rate or flag any answer; ratings feed per-style quality and admin review.</td><td><span class="pill warn">M</span></td><td class="sprint-tag">S3</td></tr><tr><td class="m">P13</td><td><span class="uc">UC13</span></td><td>Admin</td><td>Dashboard: ban and monitor users, ratings per style, flagged answers, API cost and usage caps.</td><td><span class="pill mid">S</span></td><td class="sprint-tag">S3</td></tr><tr><td class="m">P14</td><td><span class="uc">UC17</span></td><td>Learner</td><td>Delete account and data across PostgreSQL, Qdrant and Redis.</td><td><span class="pill warn">M</span></td><td class="sprint-tag">S3</td></tr><tr><td class="m">P15</td><td><span class="uc">UC12</span></td><td>System</td><td>Replace sensitive data (names, phones, addresses…) with placeholders before any LLM call, and restore after. <span class='pill ai'>AI</span></td><td><span class="pill ai">W</span></td><td class="sprint-tag">S4</td></tr><tr><td class="m">P16</td><td><span class="uc">UC10</span></td><td>Learner</td><td>Generate flashcards from a chat; export Anki-compatible cards with SRS fields. <span class='pill ai'>AI</span></td><td><span class="pill ai">W</span></td><td class="sprint-tag">S4</td></tr><tr><td class="m">P17</td><td><span class="uc">UC11</span></td><td>Learner</td><td>Built-in lightweight Anki: review cards with spaced repetition.</td><td><span class="pill ai">W</span></td><td class="sprint-tag">S4</td></tr><tr><td class="m">P18</td><td><span class="uc">UC15</span></td><td>Learner</td><td>Role reversal: the learner explains, the LLM checks understanding. <span class='pill ai'>AI</span></td><td><span class="pill ai">W</span></td><td class="sprint-tag">S4</td></tr><tr><td class="m">P19</td><td><span class="uc">UC18</span></td><td>System</td><td>Handle slow, wrong or unavailable AI: timeouts, retries, invalid output, safe fallbacks. <span class='pill ai'>AI</span></td><td><span class="pill mid">S</span></td><td class="sprint-tag">S4</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2><i>🏃</i>Sprint plan · 4 sprints × 2 weeks</h2>
+<div class="track"><span style="background:#2f6fed"></span><span style="background:#6d3bd2"></span><span style="background:#0f9d6e"></span><span style="background:#f08a00"></span></div>
+<div class="tl">
+<div class="sp s1"><div class="h">Sprint 1<small>Weeks 1–2 · Foundation, consent, ingestion</small></div><div class="b"><p class="goal"><b>Goal:</b> A new user signs up, consents, builds a profile and creates a chat with their material.</p><ul>
+<li>Svelte PWA and Go repositories; PostgreSQL schema</li><li><span class="uc">UC1</span> Auth, email verification, 2FA</li><li><span class="uc">UC14</span> Agreements recorded before data collection</li><li><span class="uc">UC2</span> Learning profile</li><li><span class="uc">UC3</span> Chat with paste, upload and OCR</li></ul><p class="goal" style="margin-top:8px"><b>Demo:</b> sign up → verify → 2FA → consent → profile → chat from a PDF and pasted text.</p></div></div>
+<div class="sp s2"><div class="h">Sprint 2<small>Weeks 3–4 · Core AI learning loop</small></div><div class="b"><p class="goal"><b>Goal:</b> Pick a style, get a streamed explanation, ask follow-ups and re-angle.</p><ul>
+<li>Local LLM client and SSE streaming</li><li><span class="uc">UC4a</span> Response styles</li><li><span class="uc">UC5</span> Generation in chosen style</li><li><span class="uc">UC6</span> Follow-up questions</li><li><span class="uc">UC7</span> Different-angle regeneration</li><li><span class="uc">UC4b</span> Persona selector (Could)</li></ul><p class="goal" style="margin-top:8px"><b>Demo:</b> style → explanation → follow-up → new angle.</p></div></div>
+<div class="sp s3"><div class="h">Sprint 3<small>Weeks 5–6 · Reinforcement, library, operations</small></div><div class="b"><p class="goal"><b>Goal:</b> Learners check, save and rate; admins moderate; users can leave cleanly.</p><ul>
+<li><span class="uc">UC8</span> Quick-check quiz (strict JSON)</li><li><span class="uc">UC9</span> Library with Qdrant semantic search</li><li><span class="uc">UC16</span> Rate and flag answers</li><li><span class="uc">UC13</span> Admin: ban, monitor, ratings, flags, costs, usage caps (Redis)</li><li><span class="uc">UC17</span> Account and data deletion</li></ul><p class="goal" style="margin-top:8px"><b>Demo:</b> quiz → save → search → flag → admin bans a test user.</p></div></div>
+<div class="sp s4"><div class="h">Sprint 4<small>Weeks 7–8 · Privacy, flashcards, hardening</small></div><div class="b"><p class="goal"><b>Goal:</b> Release-ready increment with the privacy layer and the learning extras.</p><ul>
+<li><span class="uc">UC12</span> Placeholder redaction and restore</li><li><span class="uc">UC10</span> Flashcard generation and Anki-compatible export</li><li><span class="uc">UC15</span> Role reversal</li><li><span class="uc">UC18</span> AI failure handling</li><li><span class="uc">UC11</span> In-app review (last)</li><li>Redis caching, PWA service worker and manifest, security checks</li></ul><p class="goal" style="margin-top:8px"><b>Demo:</b> redaction test → flashcards → role reversal → release candidate.</p></div></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="top"><h3>Release gates</h3></div><p><span class="pill warn">UC14</span> consent before any profile or chat data. <span class="pill ai">UC12</span> placeholders before any LLM call that handles real user data; if sensitive data is in scope earlier, pull UC12 forward into Sprint 2 or 3.</p></div>
+</section>
+
+<section>
+<h2><i>⚙️</i>Scrum cadence &amp; Definition of Done</h2>
+<div class="grid g2">
+<div class="card"><h3>Cadence per sprint</h3><ul><li>Sprint Planning on day 1; Daily Scrum</li><li>Backlog refinement mid-sprint</li><li>Sprint Review and Retrospective at the end</li><li>Working increment demoed every sprint</li></ul></div>
+<div class="card"><h3>Definition of Done</h3><ul><li>Code reviewed; automated tests where practical</li><li>Acceptance criteria met and demoed</li><li>Logging and telemetry added</li><li>Security and privacy check; docs updated</li><li>Deployable to staging</li></ul></div>
+</div>
+</section>
+
+<section>
+<h2><i>💰</i>Monetization outlook · freemium SaaS</h2>
+<div class="grid g3">
+<div class="card"><div class="top"><h3>Usage caps</h3><span class="pill warn">UC13</span></div><p>Free-tier users are rate-limited on LLM tokens to control API cost.</p></div>
+<div class="card"><div class="top"><h3>Premium features</h3><span class="pill ai">Upgrade</span></div><p>Semantic library, OCR ingestion, personas, flashcards and role reversal are candidate paid upgrades.</p></div>
+<div class="card"><div class="top"><h3>Scalability</h3><span class="pill good">Ready</span></div><p>Go concurrency, a dedicated vector store and Redis let traffic grow without early rewrites.</p></div>
+</div>
+</section>
+
+</main>
+<footer>Shiraz University · Fall 2026 · Project 04 · Updated 12 November 2026</footer>
+</div>
+</body>
+</html>

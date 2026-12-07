@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>hina_notes — My Backlog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8ef;--card:#fff;--ink:#2a2118;--mute:#6f6354;--line:#f1e3d0;--or:#f08a00;--or2:#ffb23f;--orbg:#fff0d9;--pu:#6d3bd2;--pubg:#efe8ff;--gr:#0f9d6e;--grbg:#dcf5ea;--rd:#d6365c;--rdbg:#ffe3ea;--bl:#2f6fed;--blbg:#e2ecff;--sh:0 6px 18px rgba(120,70,0,.10);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15110c;--card:#201a13;--ink:#f6ece0;--mute:#b3a592;--line:#3a2f22;--orbg:#3a2a10;--pubg:#2b2146;--grbg:#12342a;--rdbg:#43202b;--blbg:#1c2b4d;--sh:0 6px 18px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#15110c;--card:#201a13;--ink:#f6ece0;--mute:#b3a592;--line:#3a2f22;--orbg:#3a2a10;--pubg:#2b2146;--grbg:#12342a;--rdbg:#43202b;--blbg:#1c2b4d;--sh:0 6px 18px rgba(0,0,0,.4)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 56px}
+header{background:linear-gradient(120deg,#f59e0b,#f97316 60%,#ea580c);color:#fff;padding:44px 20px 78px;position:relative;overflow:hidden;clip-path:ellipse(120% 100% at 50% 0)}
+header .in{max-width:1040px;margin:0 auto;position:relative;z-index:1}
+header:before{content:"";position:absolute;right:-60px;top:-70px;width:300px;height:300px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+header:after{content:"";position:absolute;right:90px;bottom:-110px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.12)}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 6px;font-weight:700;line-height:1.15}
+header p{margin:0;font-size:16px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{background:rgba(255,255,255,.22);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:500}
+main{margin-top:-46px;position:relative;z-index:2}
+section{margin-top:28px}
+h2{font-size:22px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--orbg);display:grid;place-items:center;font-size:17px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:18px 20px;border:1px solid var(--line)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p,.card li{color:var(--mute);margin:0;font-size:14px}
+.pill{display:inline-block;border-radius:99px;padding:2px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.good{background:var(--grbg);color:var(--gr)}.mid{background:var(--orbg);color:var(--or)}.ai{background:var(--pubg);color:var(--pu)}.info{background:var(--blbg);color:var(--bl)}
+.stat{text-align:center}.stat b{display:block;font-size:28px;color:var(--or);line-height:1.15}.stat span{font-size:13px;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+/* board */
+.board{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));align-items:start}
+.col{border-radius:18px;background:var(--card);box-shadow:var(--sh);border:1px solid var(--line);overflow:hidden}
+.col .h{padding:12px 16px;color:#fff;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.col .b{padding:14px 16px}
+.c-done .h{background:linear-gradient(120deg,#0f9d6e,#2cc592)}
+.c-doing .h{background:linear-gradient(120deg,#f08a00,#ff6a2b)}
+.c-next .h{background:linear-gradient(120deg,#2f6fed,#5b8cff)}
+.task{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px;background:var(--bg)}
+.task:last-child{margin-bottom:0}
+.task b{display:block;font-size:14px;color:var(--ink);margin-bottom:3px}
+.task p{font-size:13px;color:var(--mute);margin:0}
+.task code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:var(--card);padding:1px 5px;border-radius:5px;border:1px solid var(--line);color:var(--ink)}
+/* stories */
+.story{border-left:5px solid var(--or);display:flex;flex-direction:column;justify-content:space-between}
+.story.s-done{border-left-color:var(--gr)}
+.story.s-doing{border-left-color:var(--or)}
+.story.s-next{border-left-color:var(--bl)}
+.story p{color:var(--ink);font-size:14px;margin:4px 0 8px}
+.ac{padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}
+/* table */
+.tw{overflow-x:auto;border-radius:18px;box-shadow:var(--sh);background:var(--card);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:540px;font-size:14px}
+th{background:var(--orbg);text-align:left;padding:10px 14px;font-size:13px}
+td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+td.m{color:var(--mute)}
+.uc{background:var(--orbg);color:var(--or);font-weight:700;border-radius:8px;padding:2px 9px;font-size:12px}
+.prio{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-bottom:14px}
+.prio div{display:grid;place-items:center;color:#fff;font-size:10px;font-weight:600}
+footer{text-align:center;color:var(--mute);font-size:12px;margin-top:36px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>hina_notes — Backlog</h1>
+<p>Done · Doing · Todo (before touching any LLM)</p>
+<div class="chips"><span class="chip">Go · Gin · GORM</span><span class="chip">Svelte 5 · Vite · TS</span><span class="chip">Postgres · Redis</span><span class="chip">OpenAPI · Scalar</span></div>
+</div></header>
+<div class="wrap"><main>
+
+<section>
+<div class="grid g4">
+<div class="card stat"><b>Auth</b><span>Done</span></div>
+<div class="card stat"><b>Profiles</b><span>Doing (FE + BE)</span></div>
+<div class="card stat"><b>Chat</b><span>Next (no LLM yet)</span></div>
+<div class="card stat"><b>5 / 19</b><span>Core stories up front</span></div>
+</div>
+</section>
+
+<section>
+<h2><i>📌</i>Board</h2>
+<div class="board">
+
+<div class="col c-done">
+<div class="h"><span>Done</span><span class="pill" style="background:rgba(255,255,255,.22);color:#fff">UC1 · UC17</span></div>
+<div class="b">
+<div class="task"><b>Sessions &amp; CSRF</b><p>Redis cookie sessions + <code>GET /api/v1/csrf-token</code>, register, login, logout, <code>GET /users/me</code>.</p></div>
+<div class="task"><b>Email Verification</b><p><code>go-mail</code> HTML mailer + <code>GET /users/verify_email</code>, <code>POST /auth/email/verify</code>, and resend.</p></div>
+<div class="task"><b>TOTP 2FA &amp; Backup Codes</b><p>Encrypted TOTP secrets (<code>totp_crypto.go</code>), setup, enable, login verify, disable, and step-up 2FA middleware.</p></div>
+<div class="task"><b>Name, Password &amp; Delete Account</b><p><code>PATCH /users/me</code>, 2FA-guarded <code>PUT /users/me/password</code> and <code>DELETE /users/me</code>.</p></div>
+<div class="task"><b>OpenAPI, Scalar &amp; Postman</b><p>Auto-generated <code>docs/openapi.json</code> at <code>/scalar</code> + all 17 Postman auth requests green.</p></div>
+</div>
+</div>
+
+<div class="col c-doing">
+<div class="h"><span>Doing</span><span class="pill" style="background:rgba(255,255,255,.22);color:#fff">UC2 · UC14</span></div>
+<div class="b">
+<div class="task"><b>BE: Profile &amp; Consent Fields</b><p>Add learning level, goals, interests, role, background, and terms acceptance timestamp to user/profile tables + endpoints.</p></div>
+<div class="task"><b>FE: Ditch Vite Template &amp; Wire Auth</b><p>Replace boilerplate <code>App.svelte</code> with API client (CSRF header + cookies), login/register/2FA pages, and auth guard.</p></div>
+<div class="task"><b>FE: Onboarding &amp; Profile Page</b><p>Consent screen on first login + profile form wired to Go endpoints.</p></div>
+</div>
+</div>
+
+<div class="col c-next">
+<div class="h"><span>Next (No LLM Yet)</span><span class="pill" style="background:rgba(255,255,255,.22);color:#fff">UC3 · UC4a · UC6</span></div>
+<div class="b">
+<div class="task"><b>BE: Chats &amp; Messages Tables</b><p>GORM models for <code>conversations</code> (user_id, title, style) and <code>messages</code> (conversation_id, role, content).</p></div>
+<div class="task"><b>BE: Chat CRUD + Stub Reply</b><p>Create thread, list/get threads, post message → save user turn and return a dummy/echo reply so the whole loop works without an LLM.</p></div>
+<div class="task"><b>FE: Chat UI &amp; Style Picker</b><p>Sidebar thread list, message feed, input box, and style selector (simple, analogy, story, step-by-step, expert).</p></div>
+</div>
+</div>
+
+</div>
+</section>
+
+<section>
+<h2><i>⭐</i>5 Most Important User Stories</h2>
+<div class="grid g2">
+
+<div class="card story s-done">
+<div>
+<div class="top"><h3>1. Auth, Email Verify &amp; TOTP 2FA</h3><span class="pill good">Done · UC1</span></div>
+<p>As a user, I can register, verify my email, log in with TOTP 2FA or a backup code, and delete my account.</p>
+</div>
+<div class="ac"><b>Check:</b> All 17 Postman auth tests pass; step-up 2FA blocks password change and delete without fresh code.</div>
+</div>
+
+<div class="card story s-doing">
+<div>
+<div class="top"><h3>2. Frontend Login &amp; Session Shell</h3><span class="pill mid">Doing · UC1</span></div>
+<p>As a user, I can actually sign up, log in, and pass 2FA in the browser instead of hitting endpoints via Postman.</p>
+</div>
+<div class="ac"><b>Check:</b> Fetch wrapper grabs <code>X-CSRF-Token</code> automatically, sends session cookies, and guards private routes.</div>
+</div>
+
+<div class="card story s-doing">
+<div>
+<div class="top"><h3>3. Consent Gate &amp; Learner Profile</h3><span class="pill mid">Doing · UC14 + UC2</span></div>
+<p>As a new user, I accept terms once and set my level, goals, interests, role, and background from the UI.</p>
+</div>
+<div class="ac"><b>Check:</b> API rejects profile/chat writes before consent is saved; profile edits persist in Postgres.</div>
+</div>
+
+<div class="card story s-next">
+<div>
+<div class="top"><h3>4. Create &amp; Save Chat Threads (No LLM)</h3><span class="pill info">Next · UC3</span></div>
+<p>As a user, I can start a titled chat from a topic or pasted text and reopen my saved thread history later.</p>
+</div>
+<div class="ac"><b>Check:</b> Threads and messages save per user in Postgres; posting returns a stub assistant message until LLM hookup.</div>
+</div>
+
+<div class="card story s-next">
+<div>
+<div class="top"><h3>5. Multi-Turn Follow-Ups &amp; Style Picker</h3><span class="pill info">Next · UC4a + UC6</span></div>
+<p>As a user, I can pick an explanation style (simple, analogy, story, step-by-step, expert) and send follow-ups in the same chat.</p>
+</div>
+<div class="ac"><b>Check:</b> Selected style saves with the thread/message and multi-turn history renders cleanly in Svelte.</div>
+</div>
+
+</div>
+</section>
+
+<section>
+<h2><i>📋</i>Full List</h2>
+<div class="prio"><div style="flex:2;background:var(--gr)">Done 2</div><div style="flex:2;background:var(--or)">Doing 2</div><div style="flex:3;background:var(--bl)">Next 3</div><div style="flex:12;background:var(--mute)">Later 12</div></div>
+<div class="tw"><table>
+<tr><th>#</th><th>UC</th><th>Item</th><th>Status</th><th>Note</th></tr>
+<tr><td class="m">P1</td><td><span class="uc">UC1</span></td><td>Auth: register, sessions, email verify, TOTP 2FA</td><td><span class="pill good">Done (BE)</span></td><td class="m">Backend done; wiring Svelte pages now.</td></tr>
+<tr><td class="m">P2</td><td><span class="uc">UC14</span></td><td>Terms consent before collecting data</td><td><span class="pill mid">Doing</span></td><td class="m">Adding consent column + onboarding gate.</td></tr>
+<tr><td class="m">P3</td><td><span class="uc">UC2</span></td><td>Learner profile (level, goals, interests, role, background)</td><td><span class="pill mid">Doing</span></td><td class="m">BE + FE in progress.</td></tr>
+<tr><td class="m">P4</td><td><span class="uc">UC3</span></td><td>Create chat &amp; save messages (text/paste first)</td><td><span class="pill info">Next</span></td><td class="m">Build DB + API + UI with stub reply first.</td></tr>
+<tr><td class="m">P5</td><td><span class="uc">UC4a</span></td><td>Pick explanation style (simple, analogy, story, step-by-step, expert)</td><td><span class="pill info">Next</span></td><td class="m">UI selector + DB field; prompt logic comes later.</td></tr>
+<tr><td class="m">P6</td><td><span class="uc">UC6</span></td><td>Follow-up messages in the same thread</td><td><span class="pill info">Next</span></td><td class="m">Append turns in thread before LLM wiring.</td></tr>
+<tr><td class="m">P7</td><td><span class="uc">UC5</span></td><td>Streamed AI explanation via SSE</td><td><span class="pill ai">Later</span></td><td class="m">First real LLM step once chat UI/DB works.</td></tr>
+<tr><td class="m">P8</td><td><span class="uc">UC7</span></td><td>Regenerate from a different angle</td><td><span class="pill ai">Later</span></td><td class="m">Needs LLM prompt compiler.</td></tr>
+<tr><td class="m">P9</td><td><span class="uc">UC4b</span></td><td>Custom persona (“explain like I am…”)</td><td><span class="pill ai">Later</span></td><td class="m">Pairs with styles once LLM is wired.</td></tr>
+<tr><td class="m">P10</td><td><span class="uc">UC12</span></td><td>Placeholder PII redaction before LLM &amp; restore after</td><td><span class="pill ai">Later</span></td><td class="m">Gate before sending real user text to non-local LLMs.</td></tr>
+<tr><td class="m">P11</td><td><span class="uc">UC18</span></td><td>LLM timeouts, retries, bad output fallback</td><td><span class="pill ai">Later</span></td><td class="m">Wrap LLM client after SSE works.</td></tr>
+<tr><td class="m">P12</td><td><span class="uc">UC8</span></td><td>Quick-check quiz in chat</td><td><span class="pill ai">Later</span></td><td class="m">Strict JSON output + quiz card.</td></tr>
+<tr><td class="m">P13</td><td><span class="uc">UC9</span></td><td>Save/tag explanations + Qdrant semantic search</td><td><span class="pill ai">Later</span></td><td class="m">Add Qdrant + embeddings after core chat.</td></tr>
+<tr><td class="m">P14</td><td><span class="uc">UC16</span></td><td>Rate or flag assistant answers</td><td><span class="pill ai">Later</span></td><td class="m">Feedback table on messages.</td></tr>
+<tr><td class="m">P15</td><td><span class="uc">UC13</span></td><td>Admin view: users, flags, API usage &amp; Redis rate caps</td><td><span class="pill ai">Later</span></td><td class="m">Admin role + Redis counters.</td></tr>
+<tr><td class="m">P16</td><td><span class="uc">UC17</span></td><td>Delete account &amp; data</td><td><span class="pill good">Done (Users)</span></td><td class="m"><code>DELETE /users/me</code> shipped; cascade chats/vectors later.</td></tr>
+<tr><td class="m">P17</td><td><span class="uc">UC10</span></td><td>Generate flashcards &amp; export Anki deck</td><td><span class="pill ai">Later</span></td><td class="m">Post-MVP.</td></tr>
+<tr><td class="m">P18</td><td><span class="uc">UC11</span></td><td>Built-in SRS flashcard review</td><td><span class="pill ai">Later</span></td><td class="m">Post-MVP.</td></tr>
+<tr><td class="m">P19</td><td><span class="uc">UC15</span></td><td>Role reversal (I explain, LLM checks)</td><td><span class="pill ai">Later</span></td><td class="m">Post-MVP.</td></tr>
+</table></div>
+</section>
+
+</main>
+<footer>hina_notes · Updated December 2026</footer>
+</div>
+</body>
+</html>
