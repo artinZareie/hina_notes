@@ -20,4 +20,6 @@ type UserResponse struct {
 	Name            string     `json:"name"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at,omitempty"`
 	TOTPEnabled     bool       `json:"totp_enabled"`
+	TermsAcceptedAt *time.Time `json:"terms_accepted_at,omitempty"`
+	TermsVersion    string     `json:"terms_version,omitempty"`
 }

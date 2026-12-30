@@ -54,6 +54,26 @@ func (m *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 	}
 }
 
+func (m *AuthMiddleware) RequireConsent(requiredVersion string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, ok := CurrentUser(c)
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+
+		if user.TermsAcceptedAt == nil || user.TermsVersion != requiredVersion {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"error":                  "terms consent required",
+				"required_terms_version": requiredVersion,
+			})
+			return
+		}
+
+		c.Next()
+	}
+}
+
 func (m *AuthMiddleware) Require2FA(maxAge time.Duration) gin.HandlerFunc {
 	if maxAge <= 0 {
 		maxAge = 10 * time.Minute

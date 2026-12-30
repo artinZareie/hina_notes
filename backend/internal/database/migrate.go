@@ -11,6 +11,8 @@ var allModels = []any{
 	&models.User{},
 	&models.UserBackupCode{},
 	&models.EmailVerificationToken{},
+	&models.LearnerProfile{},
+	&models.TermsOfService{},
 }
 
 func AutoMigrate(db *gorm.DB) error {

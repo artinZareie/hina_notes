@@ -16,6 +16,8 @@ type User struct {
 	TOTPEnabled         bool       `gorm:"column:totp_enabled;not null;default:false"`
 	TOTPSecretEncrypted string     `gorm:"column:totp_secret_encrypted"`
 	TOTPEnabledAt       *time.Time `gorm:"column:totp_enabled_at"`
+	TermsAcceptedAt     *time.Time `gorm:"column:terms_accepted_at"`
+	TermsVersion        string     `gorm:"column:terms_version;not null;default:''"`
 }
 
 func (u *User) SetPassword(plain string) error {

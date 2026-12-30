@@ -43,6 +43,7 @@ func NewUserController(svc *services.UserService, mailer *mail.Mailer, cfg *conf
 	verifyBaseURL := fmt.Sprintf("%s/api/v1/users/verify_email", base)
 
 	return &UserController{
+		cfg:           cfg,
 		svc:           svc,
 		mailer:        mailer,
 		verifyBaseURL: verifyBaseURL,
@@ -50,6 +51,11 @@ func NewUserController(svc *services.UserService, mailer *mail.Mailer, cfg *conf
 }
 
 func (h *UserController) RegisterRoutes(rg ginopenapi.Router, authMW *middlewares.AuthMiddleware) {
+	rg.GET("/terms", h.GetTerms).With(
+		option.Summary("Get current terms of service version"),
+		option.Response(http.StatusOK, new(dto.TermsInfoResponse)),
+	)
+
 	users := rg.Group("/users")
 	auth := users.Group("/auth")
 
@@ -86,9 +92,37 @@ func (h *UserController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 	users.PATCH("/me", authMW.RequireAuth(), h.UpdateProfile).With(
 		option.Summary("Update user profile"),
 		option.Security("cookieAuth"),
-		option.Request(new(dto.UpdateProfileRequest)), // embed dto.CSRFHeader
+		option.Request(new(dto.UpdateProfileRequest)),
 		option.Response(http.StatusOK, new(dto.UserResponse)),
 		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
+
+	users.POST("/me/consent", authMW.RequireAuth(), h.AcceptConsent).With(
+		option.Summary("Accept current terms of service"),
+		option.Security("cookieAuth"),
+		option.Request(new(dto.AcceptConsentRequest)),
+		option.Response(http.StatusOK, new(dto.UserResponse)),
+		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
+
+	users.GET("/me/profile", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.GetLearnerProfile).With(
+		option.Summary("Get learner profile"),
+		option.Security("cookieAuth"),
+		option.Response(http.StatusOK, new(dto.LearnerProfileResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
+		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
+
+	users.PUT("/me/profile", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.UpsertLearnerProfile).With(
+		option.Summary("Create or update learner profile"),
+		option.Security("cookieAuth"),
+		option.Request(new(dto.UpsertLearnerProfileRequest)),
+		option.Response(http.StatusOK, new(dto.LearnerProfileResponse)),
+		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
 	)
 
@@ -101,11 +135,13 @@ func (h *UserController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
 	)
 
-	users.DELETE("/me", authMW.RequireAuth(), authMW.Require2FA(0), h.DeleteMe).With(
+	users.DELETE("/me", authMW.RequireAuth(), h.DeleteMe).With(
 		option.Summary("Delete account"),
 		option.Security("cookieAuth"),
-		option.Request(new(dto.ProtectedActionRequest)),
+		option.Request(new(dto.DeleteAccountRequest)),
 		option.Response(http.StatusOK, new(dto.MessageResponse)),
+		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
 	)
 
@@ -144,7 +180,7 @@ func (h *UserController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 	auth.POST("/2fa/enable", authMW.RequireAuth(), h.Enable2FA).With(
 		option.Summary("Enable TOTP 2FA"),
 		option.Security("cookieAuth"),
-		option.Request(new(dto.TOTPEnableRequest)), // embed dto.CSRFHeader
+		option.Request(new(dto.TOTPEnableRequest)),
 		option.Response(http.StatusOK, new(dto.TOTPEnableResponse)),
 		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
@@ -152,7 +188,7 @@ func (h *UserController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 
 	auth.POST("/2fa/verify", h.Verify2FA).With(
 		option.Summary("Verify TOTP or recovery code"),
-		option.Request(new(dto.TOTPVerifyRequest)), // embed dto.CSRFHeader
+		option.Request(new(dto.TOTPVerifyRequest)),
 		option.Response(http.StatusOK, new(dto.UserResponse)),
 		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
@@ -166,6 +202,99 @@ func (h *UserController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
 	)
+}
+
+func (h *UserController) GetTerms(c *gin.Context) {
+	terms, err := h.svc.GetTermsByVersion(c.Request.Context(), h.cfg.TermsVersion)
+	if err != nil {
+		if errors.Is(err, services.ErrTermsNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load terms of service"})
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.TermsInfoResponse{
+		Version:     terms.Version,
+		Title:       terms.Title,
+		Content:     terms.Content,
+		EffectiveAt: terms.EffectiveAt,
+	})
+}
+
+func (h *UserController) AcceptConsent(c *gin.Context) {
+	currentUser, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	var req dto.AcceptConsentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	updated, err := h.svc.AcceptConsent(c.Request.Context(), currentUser.ID, req.Version, h.cfg.TermsVersion)
+	if err != nil {
+		if errors.Is(err, services.ErrInvalidTermsVersion) {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":                  err.Error(),
+				"required_terms_version": h.cfg.TermsVersion,
+			})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to record consent"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "terms accepted",
+		"user":    toUserResponse(updated),
+	})
+}
+
+func (h *UserController) GetLearnerProfile(c *gin.Context) {
+	currentUser, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	profile, err := h.svc.GetLearnerProfile(c.Request.Context(), currentUser.ID)
+	if err != nil {
+		if errors.Is(err, services.ErrProfileNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load learner profile"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"profile": toLearnerProfileResponse(profile)})
+}
+
+func (h *UserController) UpsertLearnerProfile(c *gin.Context) {
+	currentUser, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	var req dto.UpsertLearnerProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	profile, err := h.svc.UpsertLearnerProfile(c.Request.Context(), currentUser.ID, req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save learner profile"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"profile": toLearnerProfileResponse(profile)})
 }
 
 func (h *UserController) Register(c *gin.Context) {
@@ -490,6 +619,20 @@ func toUserResponse(u *models.User) dto.UserResponse {
 		Name:            u.Name,
 		EmailVerifiedAt: u.EmailVerifiedAt,
 		TOTPEnabled:     u.TOTPEnabled,
+		TermsAcceptedAt: u.TermsAcceptedAt,
+		TermsVersion:    u.TermsVersion,
+	}
+}
+
+func toLearnerProfileResponse(p *models.LearnerProfile) dto.LearnerProfileResponse {
+	return dto.LearnerProfileResponse{
+		UserID:        p.UserID,
+		LearningLevel: p.LearningLevel,
+		Goals:         p.Goals,
+		Interests:     p.Interests,
+		Role:          p.Role,
+		Background:    p.Background,
+		UpdatedAt:     p.UpdatedAt,
 	}
 }
 
@@ -498,6 +641,32 @@ func (h *UserController) DeleteMe(c *gin.Context) {
 	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
+	}
+
+	var req dto.DeleteAccountRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if !user.CheckPassword(req.Password) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "password is incorrect"})
+		return
+	}
+
+	if user.TOTPEnabled {
+		code := strings.TrimSpace(req.Code)
+		if code == "" {
+			code = strings.TrimSpace(c.GetHeader("X-2FA-Code"))
+		}
+		if code == "" {
+			c.JSON(http.StatusForbidden, gin.H{"error": "2fa verification required"})
+			return
+		}
+		if err := h.svc.VerifyTOTPOrRecovery(c.Request.Context(), user.ID, code); err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid two-factor or recovery code"})
+			return
+		}
 	}
 
 	if err := h.svc.DeleteUser(c.Request.Context(), user.ID); err != nil {

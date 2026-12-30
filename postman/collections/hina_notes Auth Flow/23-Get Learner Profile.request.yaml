@@ -1,0 +1,22 @@
+$kind: http-request
+name: '23 - Get Learner Profile'
+order: 23000
+method: GET
+url: '{{base_url}}/api/v1/users/me/profile'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200 OK', () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('Persisted learner profile matches saved values', () => {
+        const data = pm.response.json();
+        pm.expect(data.profile).to.be.an('object');
+        pm.expect(data.profile.learning_level).to.equal('intermediate');
+        pm.expect(data.profile.goals).to.equal('Master distributed systems');
+        pm.expect(data.profile.interests).to.equal('Compilers, GPU optimization');
+        pm.expect(data.profile.role).to.equal('Undergraduate Student');
+        pm.expect(data.profile.background).to.equal('CS major');
+      });

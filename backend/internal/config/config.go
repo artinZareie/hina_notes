@@ -54,7 +54,7 @@ type MailConfig struct {
 	Username   string
 	Password   string
 	From       string
-	Encryption string // "tls", "ssl", or "none"
+	Encryption string
 }
 
 type Config struct {
@@ -65,6 +65,7 @@ type Config struct {
 	MailArgs          MailConfig
 	FrontendUrl       string
 	TOTPEncryptionKey string
+	TermsVersion      string
 }
 
 func GetEnv(key, fallback string) string {
@@ -120,6 +121,7 @@ func LoadConfig() (Config, error) {
 		},
 		FrontendUrl:       GetEnv("frontend_url", "localhost:8080"),
 		TOTPEncryptionKey: GetEnv("totp_encryption_key", ""),
+		TermsVersion:      GetEnv("terms_version", "1.0.0"),
 	}
 
 	if _, err := strconv.Atoi(port); err != nil {

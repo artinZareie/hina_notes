@@ -1,0 +1,29 @@
+$kind: http-request
+name: '20 - Accept Terms (Invalid Version)'
+order: 20000
+method: POST
+url: '{{base_url}}/api/v1/users/me/consent'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-CSRF-Token
+    value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "version": "0.0.0-invalid"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 400 Bad Request for mismatched version', () => {
+        pm.response.to.have.status(400);
+      });
+
+      pm.test('Response returns required terms version', () => {
+        const data = pm.response.json();
+        pm.expect(data.error).to.be.a('string');
+        pm.expect(data.required_terms_version).to.equal(pm.collectionVariables.get('terms_version'));
+      });

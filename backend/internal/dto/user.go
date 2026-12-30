@@ -8,3 +8,9 @@ type ChangePasswordRequest struct {
 	CurrentPassword string `json:"current_password" binding:"required"`
 	NewPassword     string `json:"new_password" binding:"required,min=8,max=128"`
 }
+
+type DeleteAccountRequest struct {
+	CSRFHeader
+	Password string `json:"password" binding:"required"`
+	Code     string `json:"code,omitempty"`
+}

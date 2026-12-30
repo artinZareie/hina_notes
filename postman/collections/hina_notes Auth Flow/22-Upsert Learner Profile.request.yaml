@@ -1,0 +1,46 @@
+$kind: http-request
+name: '22 - Upsert Learner Profile'
+order: 22000
+method: PUT
+url: '{{base_url}}/api/v1/users/me/profile'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-CSRF-Token
+    value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "learning_level": "intermediate",
+      "goals": "Master distributed systems",
+      "interests": "Compilers, GPU optimization",
+      "role": "Undergraduate Student",
+      "background": "CS major"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200 OK', () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('Learner profile is saved and returned', () => {
+        const data = pm.response.json();
+        pm.expect(data.profile).to.be.an('object');
+        pm.expect(data.profile.learning_level).to.equal('intermediate');
+        pm.expect(data.profile.goals).to.equal('Master distributed systems');
+        pm.expect(data.profile.interests).to.equal('Compilers, GPU optimization');
+        pm.expect(data.profile.role).to.equal('Undergraduate Student');
+        pm.expect(data.profile.background).to.equal('CS major');
+      });
+
+      pm.sendRequest({
+        url: pm.collectionVariables.get('base_url') + '/api/v1/csrf-token',
+        method: 'GET'
+      }, (err, res) => {
+        if (!err && res.code === 200) {
+          pm.collectionVariables.set('csrf_token', res.json().csrf_token);
+        }
+      });

@@ -266,6 +266,10 @@ func (s *UserService) DeleteUser(ctx context.Context, userID uint) error {
 			return err
 		}
 
+		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.LearnerProfile{}).Error; err != nil {
+			return err
+		}
+
 		if err := tx.Delete(&models.User{}, userID).Error; err != nil {
 			return err
 		}

@@ -15,6 +15,24 @@
         }
       }
     },
+    "/api/v1/terms": {
+      "get": {
+        "summary": "Get current terms of service version",
+        "description": "Get current terms of service version",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoTermsInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/auth/2fa/disable": {
       "post": {
         "summary": "Disable TOTP 2FA",
@@ -414,8 +432,28 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -513,6 +551,67 @@
         ]
       }
     },
+    "/api/v1/users/me/consent": {
+      "post": {
+        "summary": "Accept current terms of service",
+        "description": "Accept current terms of service",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoAcceptConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/users/me/password": {
       "put": {
         "summary": "Change password",
@@ -549,6 +648,128 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/me/profile": {
+      "get": {
+        "summary": "Get learner profile",
+        "description": "Get learner profile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoLearnerProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Create or update learner profile",
+        "description": "Create or update learner profile",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoUpsertLearnerProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoLearnerProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -656,6 +877,14 @@
   },
   "components": {
     "schemas": {
+      "DtoAcceptConsentRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "DtoChangePasswordRequest": {
         "type": "object",
         "properties": {
@@ -672,6 +901,34 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "DtoLearnerProfileResponse": {
+        "type": "object",
+        "properties": {
+          "background": {
+            "type": "string"
+          },
+          "goals": {
+            "type": "string"
+          },
+          "interests": {
+            "type": "string"
+          },
+          "learning_level": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_id": {
+            "minimum": 0,
+            "type": "integer"
           }
         }
       },
@@ -750,10 +1007,48 @@
           }
         }
       },
+      "DtoTermsInfoResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "DtoUpdateProfileRequest": {
         "type": "object",
         "properties": {
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DtoUpsertLearnerProfileRequest": {
+        "type": "object",
+        "properties": {
+          "background": {
+            "type": "string"
+          },
+          "goals": {
+            "type": "string"
+          },
+          "interests": {
+            "type": "string"
+          },
+          "learning_level": {
+            "type": "string"
+          },
+          "role": {
             "type": "string"
           }
         }
@@ -774,6 +1069,14 @@
             "type": "integer"
           },
           "name": {
+            "type": "string"
+          },
+          "terms_accepted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "terms_version": {
             "type": "string"
           },
           "totp_enabled": {

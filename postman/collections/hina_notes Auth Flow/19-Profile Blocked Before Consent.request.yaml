@@ -1,0 +1,33 @@
+$kind: http-request
+name: '19 - Profile Blocked Before Consent'
+order: 19000
+method: PUT
+url: '{{base_url}}/api/v1/users/me/profile'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-CSRF-Token
+    value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "learning_level": "intermediate",
+      "goals": "Master distributed systems",
+      "interests": "Compilers, GPU optimization",
+      "role": "Undergraduate Student",
+      "background": "CS major"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 403 Forbidden before consent', () => {
+        pm.response.to.have.status(403);
+      });
+
+      pm.test('Response indicates terms consent required', () => {
+        const data = pm.response.json();
+        pm.expect(data.error).to.equal('terms consent required');
+        pm.expect(data.required_terms_version).to.equal(pm.collectionVariables.get('terms_version'));
+      });

@@ -51,6 +51,11 @@ func main() {
 		log.Fatalf("%v", err)
 	}
 
+	err = database.Seed(db, cfg.TermsVersion)
+	if err != nil {
+		log.Fatalf("Database seeding failed: %v", err)
+	}
+
 	if cfg.Mode == config.ProductionLaunchMode {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -83,9 +88,9 @@ func main() {
 
 	store.Options(sessions.Options{
 		Path:     "/",
-		MaxAge:   86400 * 7,                               // 7 days
-		HttpOnly: true,                                    // JavaScript cannot read it
-		Secure:   cfg.Mode == config.ProductionLaunchMode, // HTTPS only in prod
+		MaxAge:   86400 * 7,
+		HttpOnly: true,
+		Secure:   cfg.Mode == config.ProductionLaunchMode,
 		SameSite: http.SameSiteLaxMode,
 	})
 

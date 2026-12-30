@@ -4,8 +4,16 @@ order: 14000
 method: DELETE
 url: '{{base_url}}/api/v1/users/me'
 headers:
+  - key: Content-Type
+    value: application/json
   - key: X-CSRF-Token
     value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "password": "{{test_password}}"
+    }
 scripts:
   - type: afterResponse
     language: text/javascript
