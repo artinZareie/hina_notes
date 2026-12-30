@@ -2,6 +2,7 @@
   import Sidebar from '../components/Sidebar.svelte'
   import Header from '../components/Header.svelte'
   import ChatComposer from '../components/ChatComposer.svelte'
+  import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
   interface Thread {
@@ -54,19 +55,19 @@
         },
       ],
     },
-    {
-      id: 3,
-      role: 'user',
-      text: 'Make sure all the auth and account endpoints from the OpenAPI spec are still covered.',
-    },
-    {
-      id: 4,
-      role: 'assistant',
-      text: 'Every endpoint is wired into clean, matching pages: sign-in, registration, 2FA verification, email verification, and the full account settings view with TOTP setup and recovery codes.',
-    },
   ])
 
   let activeThread = $derived(threads.find((t) => t.id === activeThreadId) ?? threads[0])
+
+  let initials = $derived.by(() => {
+    const name = auth.user?.name?.trim()
+    if (!name) return 'HN'
+    return name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('')
+  })
 
   function handleSend(text: string) {
     messages.push({
@@ -74,6 +75,11 @@
       role: 'user',
       text,
     })
+  }
+
+  async function handleLogout() {
+    await auth.logout()
+    router.navigate('/login')
   }
 </script>
 
@@ -145,11 +151,15 @@
             class="flex items-center gap-2.5 min-w-0 flex-1 bg-transparent border-0 cursor-pointer text-left p-0"
           >
             <div class="w-7 h-7 rounded-full bg-[#30333a] text-[#e8eaed] flex items-center justify-center text-[11px] font-medium shrink-0">
-              HA
+              {initials}
             </div>
             <div class="min-w-0">
-              <p class="text-[13px] font-medium text-[#e8eaed] truncate leading-tight">Hina Amano</p>
-              <p class="text-[11px] text-[#9aa0a6] truncate leading-tight">Account</p>
+              <p class="text-[13px] font-medium text-[#e8eaed] truncate leading-tight">
+                {auth.user?.name ?? 'User'}
+              </p>
+              <p class="text-[11px] text-[#9aa0a6] truncate leading-tight">
+                {auth.user?.email ?? 'Account'}
+              </p>
             </div>
           </button>
           <button
@@ -184,7 +194,7 @@
         </button>
         <button
           type="button"
-          onclick={() => router.navigate('/login')}
+          onclick={handleLogout}
           class="btn btn-xs btn-ghost rounded-full px-3 h-8 text-xs text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.06]"
         >
           Log out

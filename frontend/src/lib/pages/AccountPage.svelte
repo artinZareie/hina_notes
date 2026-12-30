@@ -1,30 +1,199 @@
 <script lang="ts">
+  import QRCode from 'qrcode'
   import Sidebar from '../components/Sidebar.svelte'
   import Header from '../components/Header.svelte'
+  import { api, ApiError } from '../api'
+  import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
   type SectionId = 'profile' | 'password' | 'totp' | 'danger'
 
   let sidebarOpen = $state(true)
   let activeSection = $state<SectionId>('profile')
-  let displayName = $state('Hina Amano')
+
+  let displayName = $state(auth.user?.name ?? '')
+  let profileSaving = $state(false)
+  let profileMessage = $state('')
+  let profileError = $state('')
+
   let currentPassword = $state('')
   let newPassword = $state('')
+  let passwordSaving = $state(false)
+  let passwordMessage = $state('')
+  let passwordError = $state('')
+
+  let totpSecret = $state('')
+  let totpQrDataUrl = $state('')
   let totpCode = $state('')
+  let recoveryCodes = $state<string[]>([])
+  let totpBusy = $state(false)
+  let totpMessage = $state('')
+  let totpError = $state('')
 
-  const recoveryCodes = [
-    '9K4M-2X8P',
-    '7Q1V-5N3L',
-    '4W8T-9C2R',
-    '6H3B-1D7F',
-    '2P9J-8M4Z',
-    '5L6Y-3K1S',
-    '8R2C-4V9N',
-    '1T7D-6W5Q',
-  ]
+  let stepUpCode = $state('')
+  let stepUpBusy = $state(false)
+  let stepUpMessage = $state('')
+  let stepUpError = $state('')
 
-  function prevent(event: SubmitEvent) {
+  let resendBusy = $state(false)
+  let resendMessage = $state('')
+  let resendError = $state('')
+
+  let confirmDelete = $state(false)
+  let deleteBusy = $state(false)
+  let deleteError = $state('')
+
+  $effect(() => {
+    if (auth.user && !displayName) {
+      displayName = auth.user.name
+    }
+  })
+
+  async function handleSaveProfile(event: SubmitEvent) {
     event.preventDefault()
+    profileMessage = ''
+    profileError = ''
+    profileSaving = true
+    try {
+      const res = await api.updateProfile(displayName.trim())
+      auth.setUser(res.user)
+      displayName = res.user.name
+      profileMessage = 'Profile updated'
+    } catch (err) {
+      profileError = err instanceof ApiError ? err.message : 'Failed to update profile'
+    } finally {
+      profileSaving = false
+    }
+  }
+
+  async function handleChangePassword(event: SubmitEvent) {
+    event.preventDefault()
+    passwordMessage = ''
+    passwordError = ''
+    passwordSaving = true
+    try {
+      const res = await api.changePassword(currentPassword, newPassword)
+      currentPassword = ''
+      newPassword = ''
+      passwordMessage = res.message || 'Password updated'
+    } catch (err) {
+      passwordError = err instanceof ApiError ? err.message : 'Failed to update password'
+    } finally {
+      passwordSaving = false
+    }
+  }
+
+  async function handleResendVerification() {
+    resendMessage = ''
+    resendError = ''
+    resendBusy = true
+    try {
+      const res = await api.resendVerificationEmail()
+      resendMessage = res.message || 'Verification email sent'
+    } catch (err) {
+      resendError = err instanceof ApiError ? err.message : 'Failed to send verification email'
+    } finally {
+      resendBusy = false
+    }
+  }
+
+  async function handleSetup2FA() {
+    totpMessage = ''
+    totpError = ''
+    totpBusy = true
+    try {
+      const res = await api.setup2FA()
+      totpSecret = res.secret
+      totpQrDataUrl = await QRCode.toDataURL(res.otpauth_url, {
+        width: 160,
+        margin: 1,
+      })
+    } catch (err) {
+      totpError = err instanceof ApiError ? err.message : 'Failed to initialize 2FA setup'
+    } finally {
+      totpBusy = false
+    }
+  }
+
+  async function handleEnable2FA(event: SubmitEvent) {
+    event.preventDefault()
+    totpMessage = ''
+    totpError = ''
+    totpBusy = true
+    try {
+      const res = await api.enable2FA(totpCode.trim())
+      totpCode = ''
+      totpSecret = ''
+      totpQrDataUrl = ''
+      recoveryCodes = res.recovery_codes ?? []
+      totpMessage = res.message || 'Two-factor authentication enabled'
+      await auth.refresh()
+    } catch (err) {
+      totpError = err instanceof ApiError ? err.message : 'Failed to enable 2FA'
+    } finally {
+      totpBusy = false
+    }
+  }
+
+  async function handleDisable2FA() {
+    totpMessage = ''
+    totpError = ''
+    totpBusy = true
+    try {
+      const res = await api.disable2FA()
+      totpSecret = ''
+      totpQrDataUrl = ''
+      recoveryCodes = []
+      totpMessage = res.message || 'Two-factor authentication disabled'
+      await auth.refresh()
+    } catch (err) {
+      totpError = err instanceof ApiError ? err.message : 'Failed to disable 2FA'
+    } finally {
+      totpBusy = false
+    }
+  }
+
+  async function handleStepUp2FA(event: SubmitEvent) {
+    event.preventDefault()
+    stepUpMessage = ''
+    stepUpError = ''
+    stepUpBusy = true
+    try {
+      await api.verify2FA(stepUpCode.trim())
+      stepUpCode = ''
+      stepUpMessage = '2FA session verified for sensitive actions'
+    } catch (err) {
+      stepUpError = err instanceof ApiError ? err.message : 'Invalid 2FA code'
+    } finally {
+      stepUpBusy = false
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!confirmDelete) {
+      confirmDelete = true
+      return
+    }
+    deleteError = ''
+    deleteBusy = true
+    try {
+      await api.deleteMe()
+      auth.setUser(null)
+      router.navigate('/login')
+    } catch (err) {
+      deleteError = err instanceof ApiError ? err.message : 'Failed to delete account'
+    } finally {
+      deleteBusy = false
+    }
+  }
+
+  async function handleLogout() {
+    await auth.logout()
+    router.navigate('/login')
+  }
+
+  function copyText(text: string) {
+    navigator.clipboard?.writeText(text)
   }
 </script>
 
@@ -91,15 +260,23 @@
       <div class="p-3 space-y-1.5 text-xs">
         <div class="flex items-center justify-between px-2.5 py-1 text-[#9aa0a6]">
           <span>Email</span>
-          <span class="text-[#81c995]">Verified</span>
+          {#if auth.user?.email_verified_at}
+            <span class="text-[#81c995]">Verified</span>
+          {:else}
+            <span class="text-[#f28b82]">Unverified</span>
+          {/if}
         </div>
         <div class="flex items-center justify-between px-2.5 py-1 text-[#9aa0a6]">
           <span>2FA</span>
-          <span class="text-[#a8c7fa]">Enabled</span>
+          {#if auth.user?.totp_enabled}
+            <span class="text-[#a8c7fa]">Enabled</span>
+          {:else}
+            <span class="text-[#9aa0a6]">Off</span>
+          {/if}
         </div>
         <button
           type="button"
-          onclick={() => router.navigate('/login')}
+          onclick={handleLogout}
           class="btn btn-sm btn-subtle w-full rounded-full mt-2 text-xs font-medium"
         >
           Log out
@@ -115,20 +292,51 @@
       onToggleSidebar={() => (sidebarOpen = !sidebarOpen)}
     >
       {#snippet actions()}
-        <button type="button" class="btn btn-xs btn-subtle rounded-full h-8 px-3.5 text-xs font-medium">
-          Resend verification
-        </button>
+        {#if !auth.user?.email_verified_at}
+          <button
+            type="button"
+            onclick={handleResendVerification}
+            disabled={resendBusy}
+            class="btn btn-xs btn-subtle rounded-full h-8 px-3.5 text-xs font-medium"
+          >
+            {resendBusy ? 'Sending...' : 'Resend verification'}
+          </button>
+          <button
+            type="button"
+            onclick={() => router.navigate('/verify-email')}
+            class="btn btn-xs btn-accent rounded-full h-8 px-3.5 text-xs font-medium"
+          >
+            Verify email
+          </button>
+        {/if}
       {/snippet}
     </Header>
 
     <div class="flex-1 overflow-y-auto quiet-scroll px-6 md:px-12 py-8">
       <div class="max-w-3xl mx-auto space-y-12 pb-16">
+        {#if resendMessage}
+          <div class="rounded-xl px-4 py-2.5 text-xs bg-[#81c995]/10 text-[#81c995] border border-[#81c995]/25">
+            {resendMessage}
+          </div>
+        {/if}
+        {#if resendError}
+          <div class="rounded-xl px-4 py-2.5 text-xs bg-[#f28b82]/10 text-[#f28b82] border border-[#f28b82]/25">
+            {resendError}
+          </div>
+        {/if}
+
         <section id="profile" class="space-y-5">
           <div>
             <h1 class="text-lg font-medium text-[#e8eaed]">Profile</h1>
             <p class="mt-1 text-xs text-[#9aa0a6]">Manage your display name and email identity.</p>
           </div>
-          <form onsubmit={prevent} class="space-y-4">
+          <form onsubmit={handleSaveProfile} class="space-y-4">
+            {#if profileMessage}
+              <p class="text-xs text-[#81c995]">{profileMessage}</p>
+            {/if}
+            {#if profileError}
+              <p class="text-xs text-[#f28b82]">{profileError}</p>
+            {/if}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label class="block">
                 <span class="block text-xs text-[#9aa0a6] mb-1.5">Display name</span>
@@ -136,6 +344,8 @@
                   type="text"
                   name="name"
                   bind:value={displayName}
+                  required
+                  disabled={profileSaving}
                   class="input field-input w-full h-11 rounded-xl px-4 text-sm"
                 />
               </label>
@@ -143,15 +353,19 @@
                 <span class="block text-xs text-[#9aa0a6] mb-1.5">Email address</span>
                 <input
                   type="email"
-                  value="hina@example.com"
+                  value={auth.user?.email ?? ''}
                   disabled
                   class="input field-input w-full h-11 rounded-xl px-4 text-sm opacity-60"
                 />
               </label>
             </div>
             <div class="flex justify-end">
-              <button type="submit" class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium">
-                Save changes
+              <button
+                type="submit"
+                disabled={profileSaving}
+                class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium"
+              >
+                {profileSaving ? 'Saving...' : 'Save changes'}
               </button>
             </div>
           </form>
@@ -164,7 +378,13 @@
             <h2 class="text-lg font-medium text-[#e8eaed]">Password</h2>
             <p class="mt-1 text-xs text-[#9aa0a6]">Change your current account password.</p>
           </div>
-          <form onsubmit={prevent} class="space-y-4">
+          <form onsubmit={handleChangePassword} class="space-y-4">
+            {#if passwordMessage}
+              <p class="text-xs text-[#81c995]">{passwordMessage}</p>
+            {/if}
+            {#if passwordError}
+              <p class="text-xs text-[#f28b82]">{passwordError}</p>
+            {/if}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label class="block">
                 <span class="block text-xs text-[#9aa0a6] mb-1.5">Current password</span>
@@ -173,6 +393,8 @@
                   name="current_password"
                   bind:value={currentPassword}
                   placeholder="Current password"
+                  required
+                  disabled={passwordSaving}
                   class="input field-input w-full h-11 rounded-xl px-4 text-sm"
                 />
               </label>
@@ -183,13 +405,19 @@
                   name="new_password"
                   bind:value={newPassword}
                   placeholder="New password"
+                  required
+                  disabled={passwordSaving}
                   class="input field-input w-full h-11 rounded-xl px-4 text-sm"
                 />
               </label>
             </div>
             <div class="flex justify-end">
-              <button type="submit" class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium">
-                Update password
+              <button
+                type="submit"
+                disabled={passwordSaving}
+                class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium"
+              >
+                {passwordSaving ? 'Updating...' : 'Update password'}
               </button>
             </div>
           </form>
@@ -204,88 +432,168 @@
               <p class="mt-1 text-xs text-[#9aa0a6]">Use an authenticator app and backup recovery codes.</p>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" class="btn btn-xs btn-subtle rounded-full h-8 px-3.5 text-xs font-medium">
-                Initialize setup
-              </button>
-              <button type="button" class="btn btn-xs btn-danger-subtle rounded-full h-8 px-3.5 text-xs font-medium">
-                Disable 2FA
-              </button>
+              {#if !auth.user?.totp_enabled}
+                <button
+                  type="button"
+                  onclick={handleSetup2FA}
+                  disabled={totpBusy}
+                  class="btn btn-xs btn-subtle rounded-full h-8 px-3.5 text-xs font-medium"
+                >
+                  {totpBusy ? 'Loading...' : 'Initialize setup'}
+                </button>
+              {:else}
+                <button
+                  type="button"
+                  onclick={handleDisable2FA}
+                  disabled={totpBusy}
+                  class="btn btn-xs btn-danger-subtle rounded-full h-8 px-3.5 text-xs font-medium"
+                >
+                  {totpBusy ? 'Disabling...' : 'Disable 2FA'}
+                </button>
+              {/if}
             </div>
           </div>
 
-          <div class="glass-sheet rounded-2xl p-5 flex flex-col sm:flex-row gap-6 items-start">
-            <div class="w-32 h-32 rounded-xl bg-white p-2.5 shrink-0">
-              <svg class="w-full h-full text-neutral-900" viewBox="0 0 100 100" fill="currentColor">
-                <rect x="6" y="6" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="6"></rect>
-                <rect x="14" y="14" width="12" height="12" rx="2"></rect>
-                <rect x="66" y="6" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="6"></rect>
-                <rect x="74" y="14" width="12" height="12" rx="2"></rect>
-                <rect x="6" y="66" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="6"></rect>
-                <rect x="14" y="74" width="12" height="12" rx="2"></rect>
-                <rect x="44" y="10" width="8" height="8"></rect>
-                <rect x="44" y="26" width="8" height="14"></rect>
-                <rect x="44" y="48" width="12" height="12"></rect>
-                <rect x="64" y="44" width="10" height="10"></rect>
-                <rect x="80" y="44" width="12" height="8"></rect>
-                <rect x="44" y="70" width="10" height="22"></rect>
-                <rect x="62" y="66" width="14" height="10"></rect>
-                <rect x="82" y="66" width="10" height="26"></rect>
-                <rect x="62" y="82" width="14" height="10"></rect>
-              </svg>
-            </div>
+          {#if totpMessage}
+            <p class="text-xs text-[#81c995]">{totpMessage}</p>
+          {/if}
+          {#if totpError}
+            <p class="text-xs text-[#f28b82]">{totpError}</p>
+          {/if}
 
-            <div class="flex-1 w-full space-y-3.5">
+          {#if auth.user?.totp_enabled}
+            <form onsubmit={handleStepUp2FA} class="glass-sheet rounded-2xl p-4 space-y-3">
               <div>
-                <span class="block text-xs text-[#9aa0a6] mb-1.5">Manual secret</span>
-                <div class="flex gap-2">
-                  <code class="flex-1 field-input rounded-xl px-3.5 py-2.5 text-xs text-[#e8eaed] tracking-wider">
-                    JBSW Y3DP EHPK 3PXP
-                  </code>
-                  <button type="button" class="btn btn-sm btn-subtle h-10 px-3.5 rounded-xl text-xs">
-                    Copy
-                  </button>
-                </div>
+                <p class="text-xs font-medium text-[#e8eaed]">Verify 2FA for sensitive actions</p>
+                <p class="text-[11px] text-[#9aa0a6] mt-0.5">
+                  Changing password, disabling 2FA, or deleting your account requires a fresh 2FA check.
+                </p>
               </div>
-              <form onsubmit={prevent} class="flex flex-col sm:flex-row gap-2">
+              {#if stepUpMessage}
+                <p class="text-xs text-[#81c995]">{stepUpMessage}</p>
+              {/if}
+              {#if stepUpError}
+                <p class="text-xs text-[#f28b82]">{stepUpError}</p>
+              {/if}
+              <div class="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
-                  name="code"
-                  bind:value={totpCode}
-                  placeholder="6-digit code"
+                  bind:value={stepUpCode}
+                  placeholder="6-digit code or recovery code"
+                  required
+                  disabled={stepUpBusy}
                   class="input field-input flex-1 h-10 rounded-xl px-3.5 text-sm font-mono tracking-widest"
                 />
-                <button type="submit" class="btn btn-sm btn-accent h-10 px-5 rounded-full text-xs font-medium">
-                  Enable 2FA
+                <button
+                  type="submit"
+                  disabled={stepUpBusy}
+                  class="btn btn-sm btn-accent h-10 px-5 rounded-full text-xs font-medium"
+                >
+                  {stepUpBusy ? 'Verifying...' : 'Verify session'}
                 </button>
-              </form>
-            </div>
-          </div>
+              </div>
+            </form>
+          {/if}
 
-          <div>
-            <div class="flex items-center justify-between mb-2.5">
-              <span class="text-xs font-medium text-[#9aa0a6]">Recovery codes</span>
-              <button type="button" class="btn btn-xs btn-ghost rounded-full text-xs text-[#a8c7fa] hover:bg-white/[0.06]">
-                Copy all
-              </button>
+          {#if totpSecret}
+            <div class="glass-sheet rounded-2xl p-5 flex flex-col sm:flex-row gap-6 items-start">
+              {#if totpQrDataUrl}
+                <div class="w-36 h-36 rounded-xl bg-white p-2 shrink-0 flex items-center justify-center">
+                  <img src={totpQrDataUrl} alt="TOTP QR code" class="w-full h-full" />
+                </div>
+              {/if}
+
+              <div class="flex-1 w-full space-y-3.5">
+                <div>
+                  <span class="block text-xs text-[#9aa0a6] mb-1.5">Manual secret</span>
+                  <div class="flex gap-2">
+                    <code class="flex-1 field-input rounded-xl px-3.5 py-2.5 text-xs text-[#e8eaed] tracking-wider break-all">
+                      {totpSecret}
+                    </code>
+                    <button
+                      type="button"
+                      onclick={() => copyText(totpSecret)}
+                      class="btn btn-sm btn-subtle h-10 px-3.5 rounded-xl text-xs"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <form onsubmit={handleEnable2FA} class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    name="code"
+                    bind:value={totpCode}
+                    placeholder="6-digit code"
+                    required
+                    disabled={totpBusy}
+                    class="input field-input flex-1 h-10 rounded-xl px-3.5 text-sm font-mono tracking-widest"
+                  />
+                  <button
+                    type="submit"
+                    disabled={totpBusy}
+                    class="btn btn-sm btn-accent h-10 px-5 rounded-full text-xs font-medium"
+                  >
+                    {totpBusy ? 'Enabling...' : 'Enable 2FA'}
+                  </button>
+                </form>
+              </div>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-[#d2d6dc]">
-              {#each recoveryCodes as code}
-                <div class="field-input rounded-xl py-2 px-3 text-center">{code}</div>
-              {/each}
+          {/if}
+
+          {#if recoveryCodes.length > 0}
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-medium text-[#9aa0a6]">Save these recovery codes now</span>
+                <button
+                  type="button"
+                  onclick={() => copyText(recoveryCodes.join('\n'))}
+                  class="btn btn-xs btn-ghost rounded-full text-xs text-[#a8c7fa] hover:bg-white/[0.06]"
+                >
+                  Copy all
+                </button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-[#d2d6dc]">
+                {#each recoveryCodes as code}
+                  <div class="field-input rounded-xl py-2 px-3 text-center">{code}</div>
+                {/each}
+              </div>
             </div>
-          </div>
+          {/if}
         </section>
 
         <hr class="border-white/[0.06]" />
 
-        <section id="danger" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 class="text-base font-medium text-[#f28b82]">Delete account</h2>
-            <p class="mt-1 text-xs text-[#9aa0a6]">Permanently remove your account and active sessions.</p>
+        <section id="danger" class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-base font-medium text-[#f28b82]">Delete account</h2>
+              <p class="mt-1 text-xs text-[#9aa0a6]">Permanently remove your account and active sessions.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              {#if confirmDelete}
+                <button
+                  type="button"
+                  onclick={() => (confirmDelete = false)}
+                  disabled={deleteBusy}
+                  class="btn btn-sm btn-subtle rounded-full h-9 px-4 text-xs font-medium"
+                >
+                  Cancel
+                </button>
+              {/if}
+              <button
+                type="button"
+                onclick={handleDeleteAccount}
+                disabled={deleteBusy}
+                class="btn btn-sm btn-danger-subtle rounded-full h-9 px-5 text-xs font-medium"
+              >
+                {deleteBusy ? 'Deleting...' : confirmDelete ? 'Confirm delete' : 'Delete account'}
+              </button>
+            </div>
           </div>
-          <button type="button" class="btn btn-sm btn-danger-subtle rounded-full h-9 px-5 text-xs font-medium shrink-0">
-            Delete account
-          </button>
+          {#if deleteError}
+            <p class="text-xs text-[#f28b82]">{deleteError}</p>
+          {/if}
         </section>
       </div>
     </div>
