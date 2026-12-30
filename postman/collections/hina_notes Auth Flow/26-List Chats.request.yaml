@@ -1,0 +1,19 @@
+$kind: http-request
+name: '26 - List Chats'
+order: 26000
+method: GET
+url: '{{base_url}}/api/v1/chats'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200 OK', () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('Created chat appears in user chat list', () => {
+        const data = pm.response.json();
+        pm.expect(data.chats).to.be.an('array');
+        const found = data.chats.find(c => String(c.id) === pm.collectionVariables.get('chat_id'));
+        pm.expect(found).to.be.an('object');
+      });

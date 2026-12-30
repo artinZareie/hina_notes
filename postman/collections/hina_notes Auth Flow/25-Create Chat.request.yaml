@@ -1,0 +1,43 @@
+$kind: http-request
+name: '25 - Create Chat'
+order: 25000
+method: POST
+url: '{{base_url}}/api/v1/chats'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-CSRF-Token
+    value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "topic": "How does Raft consensus prevent split-brain during network partitions?",
+      "persona_id": {{persona_id}},
+      "explanation_style": "Use a vivid historical analogy and keep it concise."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201 Created', () => {
+        pm.response.to.have.status(201);
+      });
+
+      pm.test('Chat is created with persona and style', () => {
+        const data = pm.response.json();
+        pm.expect(data.chat).to.be.an('object');
+        pm.expect(data.chat.id).to.be.a('number');
+        pm.expect(data.chat.topic).to.include('Raft consensus');
+        pm.expect(data.chat.persona.id).to.equal(Number(pm.collectionVariables.get('persona_id')));
+        pm.collectionVariables.set('chat_id', String(data.chat.id));
+      });
+
+      pm.sendRequest({
+        url: pm.collectionVariables.get('base_url') + '/api/v1/csrf-token',
+        method: 'GET'
+      }, (err, res) => {
+        if (!err && res.code === 200) {
+          pm.collectionVariables.set('csrf_token', res.json().csrf_token);
+        }
+      });

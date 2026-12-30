@@ -55,6 +55,10 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 
 			userCtrl := controllers.NewUserController(userSvc, mailer, cfg)
 			userCtrl.RegisterRoutes(v1, authMW)
+
+			chatSvc := services.NewChatService(db)
+			chatCtrl := controllers.NewChatController(chatSvc, cfg)
+			chatCtrl.RegisterRoutes(v1, authMW)
 		}
 	}
 

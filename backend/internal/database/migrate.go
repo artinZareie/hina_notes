@@ -13,6 +13,8 @@ var allModels = []any{
 	&models.EmailVerificationToken{},
 	&models.LearnerProfile{},
 	&models.TermsOfService{},
+	&models.Persona{},
+	&models.Chat{},
 }
 
 func AutoMigrate(db *gorm.DB) error {

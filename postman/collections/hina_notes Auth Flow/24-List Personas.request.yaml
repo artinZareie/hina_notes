@@ -1,0 +1,19 @@
+$kind: http-request
+name: '24 - List Personas'
+order: 24000
+method: GET
+url: '{{base_url}}/api/v1/personas'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200 OK', () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('Seeded personas with SVG avatars are returned', () => {
+        const data = pm.response.json();
+        pm.expect(data.personas).to.be.an('array').with.length.at.least(5);
+        pm.expect(data.personas[0].avatar_svg).to.include('<svg');
+        pm.collectionVariables.set('persona_id', String(data.personas[0].id));
+      });
