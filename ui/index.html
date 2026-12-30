@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Views — Hina Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen w-screen flex flex-col">
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <header class="h-14 px-6 flex items-center justify-between shrink-0">
+    <span class="text-[15px] font-medium tracking-tight text-[#e8eaed]">Hina Notes</span>
+    <a href="chat.html" class="btn btn-xs btn-accent rounded-full h-8 px-4 text-xs font-medium">Open chat</a>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center px-6 pb-16">
+    <div class="w-full max-w-3xl">
+      <h1 class="text-2xl font-medium tracking-tight text-[#e8eaed]">Static UI Views</h1>
+      <p class="mt-1.5 text-sm text-[#9aa0a6]">Minimal Tailwind CSS v4 + daisyUI v5 templates ready to port to Svelte 5.</p>
+
+      <div class="mt-8 divide-y divide-white/[0.06]">
+        <a href="chat.html" class="py-4 flex items-center justify-between group">
+          <div>
+            <p class="text-sm font-medium text-[#e8eaed] group-hover:text-[#a8c7fa] transition-colors">Chat Workspace</p>
+            <p class="text-xs text-[#9aa0a6] mt-0.5">Full-screen open canvas, collapsible sidebar, borderless responses, floating glass composer.</p>
+          </div>
+          <span class="text-xs text-[#9aa0a6] group-hover:text-[#a8c7fa] font-mono">chat.html &rarr;</span>
+        </a>
+
+        <a href="login.html" class="py-4 flex items-center justify-between group">
+          <div>
+            <p class="text-sm font-medium text-[#e8eaed] group-hover:text-[#a8c7fa] transition-colors">Sign In</p>
+            <p class="text-xs text-[#9aa0a6] mt-0.5">POST /api/v1/users/auth/login</p>
+          </div>
+          <span class="text-xs text-[#9aa0a6] group-hover:text-[#a8c7fa] font-mono">login.html &rarr;</span>
+        </a>
+
+        <a href="register.html" class="py-4 flex items-center justify-between group">
+          <div>
+            <p class="text-sm font-medium text-[#e8eaed] group-hover:text-[#a8c7fa] transition-colors">Create Account</p>
+            <p class="text-xs text-[#9aa0a6] mt-0.5">POST /api/v1/users/auth/register</p>
+          </div>
+          <span class="text-xs text-[#9aa0a6] group-hover:text-[#a8c7fa] font-mono">register.html &rarr;</span>
+        </a>
+
+        <a href="verify-2fa.html" class="py-4 flex items-center justify-between group">
+          <div>
+            <p class="text-sm font-medium text-[#e8eaed] group-hover:text-[#a8c7fa] transition-colors">Two-Factor Verification</p>
+            <p class="text-xs text-[#9aa0a6] mt-0.5">POST /api/v1/users/auth/2fa/verify</p>
+          </div>
+          <span class="text-xs text-[#9aa0a6] group-hover:text-[#a8c7fa] font-mono">verify-2fa.html &rarr;</span>
+        </a>
+
+        <a href="verify-email.html" class="py-4 flex items-center justify-between group">
+          <div>
+            <p class="text-sm font-medium text-[#e8eaed] group-hover:text-[#a8c7fa] transition-colors">Email Verification</p>
+            <p class="text-xs text-[#9aa0a6] mt-0.5">GET / POST /api/v1/users/verify_email</p>
+          </div>
+          <span class="text-xs text-[#9aa0a6] group-hover:text-[#a8c7fa] font-mono">verify-email.html &rarr;</span>
+        </a>
+
+        <a href="account.html" class="py-4 flex items-center justify-between group">
+          <div>
+            <p class="text-sm font-medium text-[#e8eaed] group-hover:text-[#a8c7fa] transition-colors">Account & Security</p>
+            <p class="text-xs text-[#9aa0a6] mt-0.5">Profile, password, TOTP setup & recovery codes, logout, account deletion.</p>
+          </div>
+          <span class="text-xs text-[#9aa0a6] group-hover:text-[#a8c7fa] font-mono">account.html &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

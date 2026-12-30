@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat — Hina Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="h-screen w-screen overflow-hidden">
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <input type="checkbox" id="sidebar-toggle" class="hidden">
+
+  <div class="app-shell flex h-screen w-screen overflow-hidden">
+    <aside class="rail-surface h-full flex flex-col shrink-0 overflow-hidden select-none">
+      <div class="h-14 px-3.5 flex items-center justify-between shrink-0">
+        <span class="text-[15px] font-medium tracking-tight text-[#e8eaed] pl-1.5 whitespace-nowrap">Hina Notes</span>
+        <div class="flex items-center gap-0.5">
+          <button type="button" class="btn btn-xs btn-ghost btn-circle text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.06]" aria-label="Search">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+          </button>
+          <label for="sidebar-toggle" class="btn btn-xs btn-ghost btn-circle text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.06] cursor-pointer" title="Collapse sidebar">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="9" y1="4" x2="9" y2="20"></line></svg>
+          </label>
+        </div>
+      </div>
+
+      <div class="px-2.5 pb-3 space-y-0.5 shrink-0">
+        <a href="#" class="nav-item flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          <span class="truncate">New chat</span>
+        </a>
+        <a href="index.html" class="nav-item flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+          <span class="truncate">All views</span>
+        </a>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto quiet-scroll px-2.5 py-2 space-y-0.5">
+        <p class="px-3 pt-2 pb-1.5 text-[11px] font-medium text-[#6e747c]">Recent</p>
+        <a href="#" class="nav-item-active block px-3 py-2 rounded-full text-[13px] font-medium truncate">Liquid Glass UI</a>
+        <a href="#" class="nav-item block px-3 py-2 rounded-full text-[13px] truncate">Svelte 5 Migration</a>
+        <a href="#" class="nav-item block px-3 py-2 rounded-full text-[13px] truncate">Go Auth & TOTP Flow</a>
+        <a href="#" class="nav-item block px-3 py-2 rounded-full text-[13px] truncate">Email Verification Tokens</a>
+        <a href="#" class="nav-item block px-3 py-2 rounded-full text-[13px] truncate">CSRF Middleware Notes</a>
+        <a href="#" class="nav-item block px-3 py-2 rounded-full text-[13px] truncate">Release v1.0.0 Checklist</a>
+      </nav>
+
+      <div class="p-2.5 shrink-0">
+        <div class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-full hover:bg-white/[0.05] transition-colors">
+          <a href="account.html" class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="w-7 h-7 rounded-full bg-[#30333a] text-[#e8eaed] flex items-center justify-center text-[11px] font-medium shrink-0">HA</div>
+            <div class="min-w-0">
+              <p class="text-[13px] font-medium text-[#e8eaed] truncate leading-tight">Hina Amano</p>
+              <p class="text-[11px] text-[#9aa0a6] truncate leading-tight">Account</p>
+            </div>
+          </a>
+          <a href="account.html" class="btn btn-xs btn-ghost btn-circle text-[#9aa0a6] hover:text-[#e8eaed]" aria-label="Settings">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full min-w-0 relative">
+      <header class="h-14 px-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <label for="sidebar-toggle" class="btn btn-sm btn-ghost btn-circle text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.06] cursor-pointer" title="Toggle sidebar">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="9" y1="4" x2="9" y2="20"></line></svg>
+          </label>
+          <span class="text-sm font-medium text-[#e8eaed]">Liquid Glass UI</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <a href="account.html" class="btn btn-xs btn-ghost rounded-full px-3 h-8 text-xs text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.06]">Account</a>
+          <a href="login.html" class="btn btn-xs btn-ghost rounded-full px-3 h-8 text-xs text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.06]">Log out</a>
+        </div>
+      </header>
+
+      <section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 pt-6 pb-36">
+        <div class="max-w-3xl mx-auto space-y-8">
+          <div class="flex justify-end">
+            <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[78%] text-[15px] leading-relaxed">
+              Can we keep the chat workspace completely open, like Gemini, without heavy borders or neon gradients?
+            </div>
+          </div>
+
+          <article class="space-y-4 text-[15px] leading-[1.7] text-[#e8eaed]">
+            <p>Yes. Elevation comes from subtle tonal steps between the <code class="px-1.5 py-0.5 rounded-md bg-white/[0.07] text-[13px] text-[#e8eaed]">#1a1b1e</code> sidebar and the <code class="px-1.5 py-0.5 rounded-md bg-white/[0.07] text-[13px] text-[#e8eaed]">#131314</code> canvas, rather than borders or glowing outlines.</p>
+
+            <ul class="list-disc pl-5 space-y-2 text-[#d2d6dc]">
+              <li><strong class="font-medium text-[#e8eaed]">Borderless reading stream:</strong> Incoming responses sit directly on the open canvas with comfortable line height and a centered reading measure.</li>
+              <li><strong class="font-medium text-[#e8eaed]">Restrained liquid glass:</strong> Translucent blur and specular top rims are reserved for floating controls like the composer below.</li>
+              <li><strong class="font-medium text-[#e8eaed]">Collapsible rail:</strong> Toggle the sidebar at any time for full-width focus, ready to bind to a Svelte 5 <code class="px-1.5 py-0.5 rounded-md bg-white/[0.07] text-[13px]">$state</code> boolean.</li>
+            </ul>
+          </article>
+
+          <div class="flex justify-end">
+            <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[78%] text-[15px] leading-relaxed">
+              Make sure all the auth and account endpoints from the OpenAPI spec are still covered.
+            </div>
+          </div>
+
+          <article class="space-y-3 text-[15px] leading-[1.7] text-[#e8eaed]">
+            <p>Every endpoint is wired into clean, matching pages: sign-in, registration, 2FA verification, email verification, and the full account settings view with TOTP setup and recovery codes.</p>
+          </article>
+        </div>
+      </section>
+
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 px-4 md:px-8 pb-5 pt-10 bg-gradient-to-t from-[#131314] via-[#131314]/85 to-transparent">
+        <form class="pointer-events-auto max-w-3xl mx-auto glass-composer rounded-[1.75rem] px-4 py-3">
+          <input type="text" placeholder="Message Hina Notes" class="w-full bg-transparent border-0 focus:outline-none text-[15px] text-[#e8eaed] placeholder:text-[#9aa0a6] px-1 pb-2.5">
+          <div class="flex items-center justify-between pt-1">
+            <button type="button" class="btn btn-sm btn-ghost btn-circle text-[#9aa0a6] hover:text-[#e8eaed] hover:bg-white/[0.08]" aria-label="Add attachment">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <button type="submit" class="btn btn-sm btn-circle btn-accent" aria-label="Send message">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
