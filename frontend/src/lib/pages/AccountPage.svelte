@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import QRCode from 'qrcode'
   import Sidebar from '../components/Sidebar.svelte'
   import Header from '../components/Header.svelte'
@@ -6,7 +7,7 @@
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
-  type SectionId = 'profile' | 'password' | 'totp' | 'danger'
+  type SectionId = 'profile' | 'learner-profile' | 'password' | 'totp' | 'danger'
 
   let sidebarOpen = $state(true)
   let activeSection = $state<SectionId>('profile')
@@ -15,6 +16,16 @@
   let profileSaving = $state(false)
   let profileMessage = $state('')
   let profileError = $state('')
+
+  let learningLevel = $state('intermediate')
+  let goals = $state('')
+  let interests = $state('')
+  let role = $state('')
+  let background = $state('')
+  let learnerLoading = $state(true)
+  let learnerSaving = $state(false)
+  let learnerMessage = $state('')
+  let learnerError = $state('')
 
   let currentPassword = $state('')
   let newPassword = $state('')
@@ -40,12 +51,32 @@
   let resendError = $state('')
 
   let confirmDelete = $state(false)
+  let deletePassword = $state('')
+  let deleteCode = $state('')
   let deleteBusy = $state(false)
   let deleteError = $state('')
 
   $effect(() => {
     if (auth.user && !displayName) {
       displayName = auth.user.name
+    }
+  })
+
+  onMount(async () => {
+    learnerLoading = true
+    try {
+      const res = await api.getLearnerProfile()
+      learningLevel = res.profile.learning_level || 'intermediate'
+      goals = res.profile.goals
+      interests = res.profile.interests
+      role = res.profile.role
+      background = res.profile.background
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        learnerError = err instanceof ApiError ? err.message : 'Unable to load learner profile'
+      }
+    } finally {
+      learnerLoading = false
     }
   })
 
@@ -63,6 +94,32 @@
       profileError = err instanceof ApiError ? err.message : 'Failed to update profile'
     } finally {
       profileSaving = false
+    }
+  }
+
+  async function handleSaveLearnerProfile(event: SubmitEvent) {
+    event.preventDefault()
+    learnerMessage = ''
+    learnerError = ''
+    learnerSaving = true
+    try {
+      const res = await api.upsertLearnerProfile({
+        learning_level: learningLevel,
+        goals: goals.trim(),
+        interests: interests.trim(),
+        role: role.trim(),
+        background: background.trim(),
+      })
+      learningLevel = res.profile.learning_level
+      goals = res.profile.goals
+      interests = res.profile.interests
+      role = res.profile.role
+      background = res.profile.background
+      learnerMessage = 'Learner profile saved'
+    } catch (err) {
+      learnerError = err instanceof ApiError ? err.message : 'Failed to save learner profile'
+    } finally {
+      learnerSaving = false
     }
   }
 
@@ -169,15 +226,13 @@
     }
   }
 
-  async function handleDeleteAccount() {
-    if (!confirmDelete) {
-      confirmDelete = true
-      return
-    }
+  async function handleDeleteAccount(event: SubmitEvent) {
+    event.preventDefault()
     deleteError = ''
     deleteBusy = true
     try {
-      await api.deleteMe()
+      const code = auth.user?.totp_enabled ? deleteCode.trim() : undefined
+      await api.deleteMe(deletePassword, code)
       auth.setUser(null)
       router.navigate('/login')
     } catch (err) {
@@ -228,6 +283,16 @@
         Profile
       </a>
       <a
+        href="#learner-profile"
+        onclick={() => (activeSection = 'learner-profile')}
+        class="block px-3 py-2 rounded-full text-[13px]"
+        class:nav-item-active={activeSection === 'learner-profile'}
+        class:font-medium={activeSection === 'learner-profile'}
+        class:nav-item={activeSection !== 'learner-profile'}
+      >
+        Learner Profile
+      </a>
+      <a
         href="#password"
         onclick={() => (activeSection = 'password')}
         class="block px-3 py-2 rounded-full text-[13px]"
@@ -273,6 +338,12 @@
           {:else}
             <span class="text-[#9aa0a6]">Off</span>
           {/if}
+        </div>
+        <div class="flex items-center justify-between px-2.5 py-1 text-[#9aa0a6]">
+          <span>Terms</span>
+          <span class="font-mono text-[#d2d6dc]">
+            {auth.user?.terms_version ? `v${auth.user.terms_version}` : 'Pending'}
+          </span>
         </div>
         <button
           type="button"
@@ -366,6 +437,87 @@
                 class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium"
               >
                 {profileSaving ? 'Saving...' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <hr class="border-white/[0.06]" />
+
+        <section id="learner-profile" class="space-y-5">
+          <div>
+            <h2 class="text-lg font-medium text-[#e8eaed]">Learner Profile</h2>
+            <p class="mt-1 text-xs text-[#9aa0a6]">Tailor explanations to your level, goals, interests, and background.</p>
+          </div>
+          <form onsubmit={handleSaveLearnerProfile} class="space-y-4">
+            {#if learnerMessage}
+              <p class="text-xs text-[#81c995]">{learnerMessage}</p>
+            {/if}
+            {#if learnerError}
+              <p class="text-xs text-[#f28b82]">{learnerError}</p>
+            {/if}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="block">
+                <span class="block text-xs text-[#9aa0a6] mb-1.5">Learning level</span>
+                <select
+                  bind:value={learningLevel}
+                  disabled={learnerLoading || learnerSaving}
+                  class="select field-input w-full h-11 rounded-xl px-4 text-sm"
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                  <option value="expert">Expert</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="block text-xs text-[#9aa0a6] mb-1.5">Role</span>
+                <input
+                  type="text"
+                  bind:value={role}
+                  placeholder="e.g. Computer Science student"
+                  disabled={learnerLoading || learnerSaving}
+                  class="input field-input w-full h-11 rounded-xl px-4 text-sm"
+                />
+              </label>
+            </div>
+            <label class="block">
+              <span class="block text-xs text-[#9aa0a6] mb-1.5">Learning goals</span>
+              <input
+                type="text"
+                bind:value={goals}
+                placeholder="e.g. Understand distributed systems and compilers"
+                disabled={learnerLoading || learnerSaving}
+                class="input field-input w-full h-11 rounded-xl px-4 text-sm"
+              />
+            </label>
+            <label class="block">
+              <span class="block text-xs text-[#9aa0a6] mb-1.5">Interests</span>
+              <input
+                type="text"
+                bind:value={interests}
+                placeholder="e.g. Systems programming, chess, physics analogies"
+                disabled={learnerLoading || learnerSaving}
+                class="input field-input w-full h-11 rounded-xl px-4 text-sm"
+              />
+            </label>
+            <label class="block">
+              <span class="block text-xs text-[#9aa0a6] mb-1.5">Background</span>
+              <textarea
+                bind:value={background}
+                rows="3"
+                placeholder="Briefly describe your prior experience..."
+                disabled={learnerLoading || learnerSaving}
+                class="textarea field-input w-full rounded-xl px-4 py-3 text-sm"
+              ></textarea>
+            </label>
+            <div class="flex justify-end">
+              <button
+                type="submit"
+                disabled={learnerLoading || learnerSaving}
+                class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium"
+              >
+                {learnerSaving ? 'Saving...' : 'Save learner profile'}
               </button>
             </div>
           </form>
@@ -564,35 +716,88 @@
 
         <hr class="border-white/[0.06]" />
 
-        <section id="danger" class="space-y-3">
+        <section id="danger" class="space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 class="text-base font-medium text-[#f28b82]">Delete account</h2>
               <p class="mt-1 text-xs text-[#9aa0a6]">Permanently remove your account and active sessions.</p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              {#if confirmDelete}
+            {#if !confirmDelete}
+              <button
+                type="button"
+                onclick={() => {
+                  confirmDelete = true
+                  deleteError = ''
+                }}
+                class="btn btn-sm btn-danger-subtle rounded-full h-9 px-5 text-xs font-medium shrink-0"
+              >
+                Delete account
+              </button>
+            {/if}
+          </div>
+
+          {#if confirmDelete}
+            <form onsubmit={handleDeleteAccount} class="glass-sheet rounded-2xl p-5 space-y-4">
+              <p class="text-xs text-[#d2d6dc]">
+                Re-enter your password{auth.user?.totp_enabled ? ' and a fresh 2FA or recovery code' : ''} to permanently delete your account.
+              </p>
+
+              {#if deleteError}
+                <p class="text-xs text-[#f28b82]">{deleteError}</p>
+              {/if}
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block">
+                  <span class="block text-xs text-[#9aa0a6] mb-1.5">Current password</span>
+                  <input
+                    type="password"
+                    bind:value={deletePassword}
+                    placeholder="Enter your password"
+                    required
+                    disabled={deleteBusy}
+                    class="input field-input w-full h-10 rounded-xl px-3.5 text-sm"
+                  />
+                </label>
+
+                {#if auth.user?.totp_enabled}
+                  <label class="block">
+                    <span class="block text-xs text-[#9aa0a6] mb-1.5">2FA or recovery code</span>
+                    <input
+                      type="text"
+                      bind:value={deleteCode}
+                      placeholder="000 000"
+                      autocomplete="one-time-code"
+                      required
+                      disabled={deleteBusy}
+                      class="input field-input w-full h-10 rounded-xl px-3.5 text-sm font-mono tracking-widest"
+                    />
+                  </label>
+                {/if}
+              </div>
+
+              <div class="flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  onclick={() => (confirmDelete = false)}
+                  onclick={() => {
+                    confirmDelete = false
+                    deletePassword = ''
+                    deleteCode = ''
+                    deleteError = ''
+                  }}
                   disabled={deleteBusy}
                   class="btn btn-sm btn-subtle rounded-full h-9 px-4 text-xs font-medium"
                 >
                   Cancel
                 </button>
-              {/if}
-              <button
-                type="button"
-                onclick={handleDeleteAccount}
-                disabled={deleteBusy}
-                class="btn btn-sm btn-danger-subtle rounded-full h-9 px-5 text-xs font-medium"
-              >
-                {deleteBusy ? 'Deleting...' : confirmDelete ? 'Confirm delete' : 'Delete account'}
-              </button>
-            </div>
-          </div>
-          {#if deleteError}
-            <p class="text-xs text-[#f28b82]">{deleteError}</p>
+                <button
+                  type="submit"
+                  disabled={deleteBusy}
+                  class="btn btn-sm btn-danger-subtle rounded-full h-9 px-5 text-xs font-medium"
+                >
+                  {deleteBusy ? 'Deleting...' : 'Confirm delete'}
+                </button>
+              </div>
+            </form>
           {/if}
         </section>
       </div>

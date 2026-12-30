@@ -20,7 +20,15 @@
         router.navigate('/verify-2fa')
       } else if (res.user) {
         auth.setUser(res.user)
-        router.navigate('/chat')
+        if (!auth.terms) {
+          await auth.loadTerms()
+        }
+        if (auth.needsConsent) {
+          router.navigate('/consent')
+        } else {
+          await auth.loadProfile()
+          router.navigate(auth.needsProfile ? '/onboarding' : '/chat')
+        }
       }
     } catch (err) {
       errorMessage = err instanceof ApiError ? err.message : 'Unable to sign in'

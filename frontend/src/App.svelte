@@ -4,6 +4,8 @@
   import { auth } from './lib/stores/auth.svelte'
   import ChatPage from './lib/pages/ChatPage.svelte'
   import AccountPage from './lib/pages/AccountPage.svelte'
+  import ConsentPage from './lib/pages/ConsentPage.svelte'
+  import OnboardingPage from './lib/pages/OnboardingPage.svelte'
   import LoginPage from './lib/pages/LoginPage.svelte'
   import RegisterPage from './lib/pages/RegisterPage.svelte'
   import Verify2FAPage from './lib/pages/Verify2FAPage.svelte'
@@ -17,12 +19,29 @@
   $effect(() => {
     if (auth.loading) return
     const path = router.path
-    const isProtected = path === '/' || path === '/chat' || path === '/account'
+    const isProtected =
+      path === '/' ||
+      path === '/chat' ||
+      path === '/account' ||
+      path === '/consent' ||
+      path === '/onboarding'
     const isGuestOnly = path === '/login' || path === '/register'
 
     if (isProtected && !auth.user) {
       router.navigate('/login')
     } else if (isGuestOnly && auth.user) {
+      if (auth.needsConsent) {
+        router.navigate('/consent')
+      } else if (auth.needsProfile) {
+        router.navigate('/onboarding')
+      } else {
+        router.navigate('/chat')
+      }
+    } else if (auth.user && auth.needsConsent && (path === '/' || path === '/chat' || path === '/account' || path === '/onboarding')) {
+      router.navigate('/consent')
+    } else if (auth.user && !auth.needsConsent && auth.needsProfile && (path === '/' || path === '/chat' || path === '/account' || path === '/consent')) {
+      router.navigate('/onboarding')
+    } else if (auth.user && !auth.needsConsent && !auth.needsProfile && (path === '/consent' || path === '/onboarding')) {
       router.navigate('/chat')
     }
   })
@@ -42,6 +61,10 @@
   <Verify2FAPage />
 {:else if router.path === '/verify-email'}
   <VerifyEmailPage />
+{:else if router.path === '/consent'}
+  <ConsentPage />
+{:else if router.path === '/onboarding'}
+  <OnboardingPage />
 {:else if router.path === '/account'}
   <AccountPage />
 {:else if router.path === '/views'}

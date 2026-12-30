@@ -2,6 +2,8 @@ export type RoutePath =
   | '/'
   | '/chat'
   | '/account'
+  | '/consent'
+  | '/onboarding'
   | '/login'
   | '/register'
   | '/verify-2fa'
@@ -12,6 +14,8 @@ const validRoutes: ReadonlySet<string> = new Set([
   '/',
   '/chat',
   '/account',
+  '/consent',
+  '/onboarding',
   '/login',
   '/register',
   '/verify-2fa',

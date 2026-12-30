@@ -17,7 +17,15 @@
       auth.setPending2FA(false)
       if (res.user) {
         auth.setUser(res.user)
-        router.navigate('/chat')
+        if (!auth.terms) {
+          await auth.loadTerms()
+        }
+        if (auth.needsConsent) {
+          router.navigate('/consent')
+        } else {
+          await auth.loadProfile()
+          router.navigate(auth.needsProfile ? '/onboarding' : '/chat')
+        }
       } else {
         await auth.refresh()
         router.navigate('/account')
