@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '')
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '')
 
 let cachedCsrfToken: string | null = null
 
@@ -32,7 +32,7 @@ async function fetchCsrfToken(): Promise<string> {
   return cachedCsrfToken
 }
 
-async function getCsrfToken(): Promise<string> {
+export async function getCsrfToken(): Promise<string> {
   if (cachedCsrfToken) return cachedCsrfToken
   return fetchCsrfToken()
 }

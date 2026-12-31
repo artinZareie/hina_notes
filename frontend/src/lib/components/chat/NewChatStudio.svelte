@@ -84,63 +84,60 @@
   }
 </script>
 
-<section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 py-8">
-  <div class="max-w-3xl mx-auto space-y-8 pb-12">
-    <div>
-      <h1 class="text-2xl md:text-3xl font-medium tracking-tight text-[#e8eaed]">
+<section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 py-12">
+  <div class="max-w-2xl mx-auto space-y-10 pb-12">
+    <div class="space-y-2">
+      <h1 class="text-3xl md:text-4xl font-medium tracking-tight text-[#e8eaed]">
         What's on your mind?
       </h1>
-      <p class="mt-2 text-sm text-[#9aa0a6]">
-        Set your topic, choose a persona, and describe the explanation style.
+      <p class="text-sm text-[#9aa0a6]">
+        Choose a voice, set your angle, and start exploring.
       </p>
     </div>
 
-    <form onsubmit={handleSubmit} class="space-y-7">
+    <form onsubmit={handleSubmit} class="space-y-9">
       {#if error}
-        <div class="rounded-xl px-4 py-2.5 text-xs bg-[#f28b82]/10 text-[#f28b82] border border-[#f28b82]/25">
-          {error}
-        </div>
+        <p class="text-xs text-[#f28b82]">{error}</p>
       {/if}
 
-      <div class="space-y-4">
-        <label class="block">
-          <span class="block text-xs text-[#9aa0a6] mb-1.5">Topic</span>
+      <div class="space-y-3">
+        <div class="rounded-3xl bg-white/[0.04] focus-within:bg-white/[0.06] transition-colors px-5 py-4">
           <textarea
             bind:value={topic}
             rows="3"
             required
             disabled={creating}
-            placeholder="e.g. How does Raft consensus prevent split-brain during network partitions?"
-            class="textarea field-input w-full rounded-2xl px-4 py-3 text-sm leading-relaxed"
+            placeholder="Ask a question or paste a concept you want explained..."
+            class="w-full bg-transparent text-[15px] text-[#e8eaed] placeholder-[#6e747c] leading-relaxed resize-none focus:outline-none"
           ></textarea>
-        </label>
-
-        <label class="block">
-          <span class="block text-xs text-[#9aa0a6] mb-1.5">Title (optional)</span>
-          <input
-            type="text"
-            bind:value={title}
-            disabled={creating}
-            placeholder="Auto-generated from your topic if left blank"
-            class="input field-input w-full h-11 rounded-xl px-4 text-sm"
-          />
-        </label>
+          <div class="pt-3 mt-2 border-t border-white/[0.06] flex items-center justify-between gap-4">
+            <input
+              type="text"
+              bind:value={title}
+              disabled={creating}
+              placeholder="Optional title"
+              class="flex-1 min-w-0 bg-transparent text-xs text-[#d2d6dc] placeholder-[#6e747c] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={creating || !topic.trim() || !selectedPersonaId || !explanationStyle.trim()}
+              class="btn btn-sm btn-accent rounded-full h-9 px-5 text-xs font-medium shrink-0"
+            >
+              {creating ? 'Starting...' : 'Start chat'}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="space-y-3">
         <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-medium text-[#9aa0a6]">Persona</span>
-            {#if selectedPersona}
-              <span class="text-xs text-[#a8c7fa]">{selectedPersona.name}</span>
-            {/if}
-          </div>
+          <span class="text-xs font-medium text-[#9aa0a6]">Persona</span>
           {#if personas.length > 3}
             <button
               type="button"
               onclick={() => (pickerOpen = true)}
               disabled={creating}
-              class="btn btn-xs btn-subtle rounded-full h-8 px-3.5 text-xs font-medium"
+              class="text-xs text-[#a8c7fa] hover:text-[#d2e3fc] bg-transparent border-0 cursor-pointer transition-colors"
             >
               Browse all ({personas.length})
             </button>
@@ -150,31 +147,36 @@
         {#if loadingPersonas}
           <p class="text-xs text-[#9aa0a6]">Loading personas...</p>
         {:else}
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="flex flex-wrap gap-2.5">
             {#each visiblePersonas as persona (persona.id)}
               <button
                 type="button"
                 onclick={() => (selectedPersonaId = persona.id)}
                 disabled={creating}
-                class={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col gap-3 ${
+                class={`flex items-center gap-3 pl-2 pr-4 py-2 rounded-full transition-colors cursor-pointer border-0 text-left ${
                   selectedPersonaId === persona.id
-                    ? 'bg-[#4c8df6]/15 border-[#a8c7fa]/50'
-                    : 'glass-sheet border-white/[0.07] hover:border-white/[0.16]'
+                    ? 'bg-[#4c8df6]/20 text-[#e8eaed]'
+                    : 'bg-white/[0.04] text-[#d2d6dc] hover:bg-white/[0.08]'
                 }`}
               >
-                <div class="flex items-center gap-3">
-                  <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0">
-                    {@html persona.avatar_svg}
-                  </div>
-                  <div class="min-w-0">
-                    <p class="text-sm font-medium text-[#e8eaed] truncate">{persona.name}</p>
-                    <p class="text-[11px] text-[#a8c7fa] truncate">{persona.tagline}</p>
-                  </div>
-                </div>
-                <p class="text-xs text-[#9aa0a6] leading-relaxed">{persona.description}</p>
+                <span class="w-8 h-8 rounded-full overflow-hidden shrink-0 block">
+                  {@html persona.avatar_svg}
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium leading-tight">{persona.name}</span>
+                  <span class="block text-[11px] text-[#9aa0a6] leading-tight truncate max-w-[180px]">
+                    {persona.tagline}
+                  </span>
+                </span>
               </button>
             {/each}
           </div>
+
+          {#if selectedPersona}
+            <p class="text-xs text-[#9aa0a6] leading-relaxed pl-1">
+              {selectedPersona.description}
+            </p>
+          {/if}
         {/if}
       </div>
 
@@ -186,10 +188,10 @@
               type="button"
               onclick={() => (explanationStyle = preset.prompt)}
               disabled={creating}
-              class={`px-3.5 py-1.5 rounded-full text-xs border transition-colors cursor-pointer ${
+              class={`px-3.5 py-1.5 rounded-full text-xs border-0 transition-colors cursor-pointer ${
                 explanationStyle === preset.prompt
-                  ? 'bg-[#4c8df6]/20 border-[#a8c7fa]/50 text-[#a8c7fa]'
-                  : 'bg-white/[0.04] border-white/[0.08] text-[#d2d6dc] hover:bg-white/[0.08]'
+                  ? 'bg-[#4c8df6]/20 text-[#a8c7fa] font-medium'
+                  : 'bg-white/[0.04] text-[#d2d6dc] hover:bg-white/[0.08]'
               }`}
             >
               {preset.label}
@@ -197,24 +199,14 @@
           {/each}
         </div>
 
-        <textarea
+        <input
+          type="text"
           bind:value={explanationStyle}
-          rows="2"
           required
           disabled={creating}
           placeholder="Describe how you want this explained..."
-          class="textarea field-input w-full rounded-2xl px-4 py-3 text-sm"
-        ></textarea>
-      </div>
-
-      <div class="flex justify-end pt-1">
-        <button
-          type="submit"
-          disabled={creating || !topic.trim() || !selectedPersonaId || !explanationStyle.trim()}
-          class="btn btn-accent h-11 px-7 rounded-full text-sm font-medium"
-        >
-          {creating ? 'Creating...' : 'Start chat'}
-        </button>
+          class="w-full bg-transparent border-0 border-b border-white/[0.1] focus:border-[#a8c7fa]/60 py-2.5 text-sm text-[#e8eaed] placeholder-[#6e747c] focus:outline-none transition-colors"
+        />
       </div>
     </form>
   </div>

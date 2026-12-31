@@ -1,4 +1,4 @@
-import { request, type MessageResult } from './client'
+import { API_BASE, ApiError, clearCsrfToken, getCsrfToken, request, type MessageResult } from './client'
 
 export interface Persona {
   id: number
@@ -19,6 +19,15 @@ export interface Chat {
   updated_at: string
 }
 
+export interface ChatMessage {
+  id: number
+  chat_id: number
+  parent_id: number | null
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
+}
+
 export interface CreateChatPayload {
   title?: string
   topic: string
@@ -30,6 +39,42 @@ export interface UpdateChatPayload {
   title?: string
   persona_id?: number
   explanation_style?: string
+}
+
+export interface StreamHandlers {
+  onDelta: (delta: string) => void
+  onDone?: (payload: { user_message: ChatMessage; assistant_message: ChatMessage }) => void
+}
+
+async function openStream(chatId: number, content: string, parentId: number | null, retried = false): Promise<Response> {
+  const csrfToken = await getCsrfToken()
+  const res = await fetch(`${API_BASE}/api/v1/chats/${chatId}/messages/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrfToken,
+    },
+    credentials: 'include',
+    body: JSON.stringify(parentId !== null ? { content, parent_id: parentId } : { content }),
+  })
+
+  if (res.status === 403 && !retried) {
+    const clone = res.clone()
+    const payload = await clone.json().catch(() => null)
+    if (payload && typeof payload.error === 'string' && payload.error.toLowerCase().includes('csrf')) {
+      clearCsrfToken()
+      return openStream(chatId, content, parentId, true)
+    }
+  }
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    const message =
+      typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`
+    throw new ApiError(res.status, message)
+  }
+
+  return res
 }
 
 export const chatApi = {
@@ -50,5 +95,51 @@ export const chatApi = {
   },
   deleteChat(id: number) {
     return request<MessageResult>('DELETE', `/api/v1/chats/${id}`)
+  },
+  listMessages(chatId: number) {
+    return request<{ messages: ChatMessage[] }>('GET', `/api/v1/chats/${chatId}/messages`)
+  },
+  async streamMessage(chatId: number, content: string, parentId: number | null, handlers: StreamHandlers) {
+    const res = await openStream(chatId, content, parentId)
+    if (!res.body) {
+      throw new ApiError(500, 'Empty stream body')
+    }
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+
+      let sepIndex = buffer.indexOf('\n\n')
+      while (sepIndex !== -1) {
+        const rawBlock = buffer.slice(0, sepIndex)
+        buffer = buffer.slice(sepIndex + 2)
+        sepIndex = buffer.indexOf('\n\n')
+
+        let eventName = 'message'
+        let dataLine = ''
+        for (const line of rawBlock.split('\n')) {
+          if (line.startsWith('event:')) {
+            eventName = line.slice(6).trim()
+          } else if (line.startsWith('data:')) {
+            dataLine += line.slice(5).trim()
+          }
+        }
+
+        if (!dataLine) continue
+        const parsed = JSON.parse(dataLine)
+        if (eventName === 'delta' && typeof parsed.delta === 'string') {
+          handlers.onDelta(parsed.delta)
+        } else if (eventName === 'done') {
+          handlers.onDone?.(parsed)
+        } else if (eventName === 'error') {
+          throw new ApiError(500, parsed.error || 'Stream error')
+        }
+      }
+    }
   },
 }
