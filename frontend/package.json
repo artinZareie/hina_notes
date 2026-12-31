@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "katex": "^0.19.6",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "sv-router": "^0.20.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",

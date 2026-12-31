@@ -1,46 +1,19 @@
-export type RoutePath =
-  | '/'
-  | '/chat'
-  | '/account'
-  | '/consent'
-  | '/onboarding'
-  | '/login'
-  | '/register'
-  | '/verify-2fa'
-  | '/verify-email'
-  | '/views'
-
-const validRoutes: ReadonlySet<string> = new Set([
-  '/',
-  '/chat',
-  '/account',
-  '/consent',
-  '/onboarding',
-  '/login',
-  '/register',
-  '/verify-2fa',
-  '/verify-email',
-  '/views',
-])
-
-function resolvePath(raw: string): RoutePath {
-  const clean = raw.replace(/\/+$/, '') || '/'
-  return (validRoutes.has(clean) ? clean : '/chat') as RoutePath
-}
-
-let currentPath = $state<RoutePath>(resolvePath(window.location.pathname))
-
-window.addEventListener('popstate', () => {
-  currentPath = resolvePath(window.location.pathname)
-})
+import { navigate, route } from './router'
 
 export const router = {
-  get path(): RoutePath {
-    return currentPath
+  get path() {
+    return route.pathname || '/'
   },
-  navigate(to: RoutePath) {
-    if (to === currentPath) return
-    window.history.pushState({}, '', to)
-    currentPath = to
+  get query() {
+    return new URLSearchParams(route.search || window.location.search)
+  },
+  navigate(to: string, opts?: { replace?: boolean }) {
+    return navigate(to as any, opts)
+  },
+  push(to: string) {
+    return navigate(to as any)
+  },
+  replace(to: string) {
+    return navigate(to as any, { replace: true })
   },
 }
