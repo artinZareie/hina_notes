@@ -5,25 +5,33 @@
     value?: string
     placeholder?: string
     disabled?: boolean
+    streaming?: boolean
     onSend?: (text: string) => void
+    onStop?: () => void
   }
 
   let {
     value = $bindable(''),
     placeholder = 'Ask anything...',
     disabled = false,
+    streaming = false,
     onSend,
+    onStop,
   }: Props = $props()
 
   function submit() {
     const trimmed = value.trim()
-    if (!trimmed || disabled) return
+    if (!trimmed || disabled || streaming) return
     onSend?.(trimmed)
     value = ''
   }
 
   function handleFormSubmit(event: SubmitEvent) {
     event.preventDefault()
+    if (streaming) {
+      onStop?.()
+      return
+    }
     submit()
   }
 </script>
@@ -36,21 +44,36 @@
     <MarkdownEditor
       bind:value
       {placeholder}
-      {disabled}
+      disabled={disabled || streaming}
       rows={2}
       submitOnEnter={true}
       onSubmit={submit}
     />
 
     <div class="flex items-center justify-between pt-1">
-      <span class="text-[11px] text-[#6e747c]">Enter to send · Shift+Enter for newline</span>
-      <button
-        type="submit"
-        disabled={disabled || !value.trim()}
-        class="btn btn-sm btn-accent rounded-full h-8 min-h-0 px-4 text-xs font-medium"
-      >
-        Send
-      </button>
+      <span class="text-[11px] text-[#6e747c]">
+        {streaming ? 'Generating response...' : 'Enter to send · Shift+Enter for newline'}
+      </span>
+      {#if streaming}
+        <button
+          type="button"
+          onclick={() => onStop?.()}
+          class="btn btn-sm btn-danger-subtle rounded-full h-8 min-h-0 px-4 text-xs font-medium flex items-center gap-1.5"
+        >
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+          </svg>
+          <span>Stop</span>
+        </button>
+      {:else}
+        <button
+          type="submit"
+          disabled={disabled || !value.trim()}
+          class="btn btn-sm btn-accent rounded-full h-8 min-h-0 px-4 text-xs font-medium"
+        >
+          Send
+        </button>
+      {/if}
     </div>
   </form>
 </div>

@@ -18,6 +18,7 @@ var (
 	ErrChatNotFound          = errors.New("chat not found")
 	ErrParentMessageNotFound = errors.New("parent message not found")
 	ErrInvalidRegenTarget    = errors.New("can only regenerate from a user message")
+	ErrInvalidContinueTarget = errors.New("can only continue an assistant message")
 )
 
 type ChatService struct {
@@ -211,6 +212,77 @@ func (s *ChatService) RegenerateMessage(
 	return s.generateAssistantReply(ctx, userID, chat, target.ID, differentAngle, onDelta)
 }
 
+func (s *ChatService) ContinueMessage(
+	ctx context.Context,
+	userID, chatID, assistantMessageID uint,
+	onDelta func(delta string) error,
+) (*models.Message, error) {
+	chat, err := s.GetChat(ctx, userID, chatID)
+	if err != nil {
+		return nil, err
+	}
+
+	target, err := s.repo.FindMessageByIDAndChatID(ctx, assistantMessageID, chat.ID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrParentMessageNotFound
+		}
+		return nil, err
+	}
+	if target.Role != "assistant" {
+		return nil, ErrInvalidContinueTarget
+	}
+
+	allMessages, err := s.repo.ListMessagesByChatID(ctx, chat.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	branchHistory := buildBranchHistory(allMessages, target.ID)
+	llmMessages := make([]llm.ChatMessage, 0, len(branchHistory)+1)
+	for _, m := range branchHistory {
+		llmMessages = append(llmMessages, llm.ChatMessage{
+			Role:    m.Role,
+			Content: m.Content,
+		})
+	}
+	llmMessages = append(llmMessages, llm.ChatMessage{
+		Role:    "user",
+		Content: prompts.ContinueInstruction(),
+	})
+
+	var profile *models.LearnerProfile
+	if s.profiles != nil {
+		if p, err := s.profiles.FindLearnerProfileByUserID(ctx, userID); err == nil {
+			profile = p
+		}
+	}
+
+	systemPrompt, err := buildSystemPrompt(chat, profile, false)
+	if err != nil {
+		return nil, err
+	}
+
+	continuation, streamErr := s.openai.StreamCompletion(ctx, llm.StreamRequest{
+		SystemPrompt: systemPrompt,
+		Messages:     llmMessages,
+	}, onDelta)
+	if streamErr != nil {
+		if errors.Is(streamErr, context.Canceled) && strings.TrimSpace(continuation) != "" {
+			target.Content += continuation
+			_ = s.repo.SaveMessage(context.WithoutCancel(ctx), target)
+		}
+		return nil, streamErr
+	}
+
+	target.Content += continuation
+	if err := s.repo.SaveMessage(ctx, target); err != nil {
+		return nil, err
+	}
+
+	return target, nil
+}
+
 func (s *ChatService) generateAssistantReply(
 	ctx context.Context,
 	userID uint,
@@ -244,12 +316,21 @@ func (s *ChatService) generateAssistantReply(
 	if err != nil {
 		return nil, err
 	}
-	fullReply, err := s.openai.StreamCompletion(ctx, llm.StreamRequest{
+	fullReply, streamErr := s.openai.StreamCompletion(ctx, llm.StreamRequest{
 		SystemPrompt: systemPrompt,
 		Messages:     llmMessages,
 	}, onDelta)
-	if err != nil {
-		return nil, err
+	if streamErr != nil {
+		if errors.Is(streamErr, context.Canceled) && strings.TrimSpace(fullReply) != "" {
+			partial := &models.Message{
+				ChatID:   chat.ID,
+				ParentID: &userMsgID,
+				Role:     "assistant",
+				Content:  fullReply,
+			}
+			_ = s.repo.CreateMessage(context.WithoutCancel(ctx), partial)
+		}
+		return nil, streamErr
 	}
 
 	assistantMsg := &models.Message{

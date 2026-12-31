@@ -65,6 +65,12 @@ type RegenerateMessageRequest struct {
 	DifferentAngle bool `json:"different_angle,omitempty"`
 }
 
+type ContinueMessageRequest struct {
+	ChatIDParam
+	CSRFHeader
+	AssistantMessageID uint `json:"assistant_message_id" binding:"required,min=1"`
+}
+
 type ChatMessageResponse struct {
 	ID        uint      `json:"id"`
 	ChatID    uint      `json:"chat_id"`

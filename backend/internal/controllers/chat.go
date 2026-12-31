@@ -124,6 +124,17 @@ func (h *ChatController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
 	)
+
+	chats.POST("/:id/messages/continue", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.ContinueMessage).With(
+		option.Summary("Continue an existing assistant response via SSE"),
+		option.Security("cookieAuth"),
+		option.Request(new(dto.ContinueMessageRequest)),
+		option.Response(http.StatusOK, new(dto.MessageResponse)),
+		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
+		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
 }
 
 func (h *ChatController) ListPersonas(c *gin.Context) {
@@ -398,6 +409,49 @@ func (h *ChatController) RegenerateMessage(c *gin.Context) {
 	writeSSE := initSSE(c)
 
 	assistantMsg, err := h.svc.RegenerateMessage(c.Request.Context(), user.ID, chatID, req.UserMessageID, req.DifferentAngle, func(delta string) error {
+		return writeSSE("delta", gin.H{"delta": delta})
+	})
+	if err != nil {
+		_ = writeSSE("error", gin.H{"error": err.Error()})
+		return
+	}
+
+	_ = writeSSE("done", gin.H{
+		"assistant_message": toMessageResponse(assistantMsg),
+	})
+}
+
+func (h *ChatController) ContinueMessage(c *gin.Context) {
+	user, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	chatID, err := parseUintParam(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid chat id"})
+		return
+	}
+
+	var req dto.ContinueMessageRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if _, err := h.svc.GetChat(c.Request.Context(), user.ID, chatID); err != nil {
+		if errors.Is(err, services.ErrChatNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load chat"})
+		return
+	}
+
+	writeSSE := initSSE(c)
+
+	assistantMsg, err := h.svc.ContinueMessage(c.Request.Context(), user.ID, chatID, req.AssistantMessageID, func(delta string) error {
 		return writeSSE("delta", gin.H{"delta": delta})
 	})
 	if err != nil {

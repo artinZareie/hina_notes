@@ -104,3 +104,7 @@ func (r *ChatRepository) FindMessageByIDAndChatID(ctx context.Context, msgID, ch
 	}
 	return &msg, nil
 }
+
+func (r *ChatRepository) SaveMessage(ctx context.Context, msg *models.Message) error {
+	return r.db.WithContext(ctx).Save(msg).Error
+}

@@ -49,11 +49,17 @@ export interface UpdateChatPayload {
 }
 
 export interface StreamHandlers {
+  signal?: AbortSignal
   onDelta: (delta: string) => void
   onDone?: (payload: { user_message?: ChatMessage; assistant_message: ChatMessage }) => void
 }
 
-async function openPostStream(path: string, body: unknown, retried = false): Promise<Response> {
+async function openPostStream(
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+  retried = false,
+): Promise<Response> {
   const csrfToken = await getCsrfToken()
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
@@ -62,6 +68,7 @@ async function openPostStream(path: string, body: unknown, retried = false): Pro
       'X-CSRF-Token': csrfToken,
     },
     credentials: 'include',
+    signal,
     body: JSON.stringify(body),
   })
 
@@ -70,7 +77,7 @@ async function openPostStream(path: string, body: unknown, retried = false): Pro
     const payload = await clone.json().catch(() => null)
     if (payload && typeof payload.error === 'string' && payload.error.toLowerCase().includes('csrf')) {
       clearCsrfToken()
-      return openPostStream(path, body, true)
+      return openPostStream(path, body, signal, true)
     }
   }
 
@@ -154,7 +161,7 @@ export const chatApi = {
   },
   async streamMessage(chatId: number, content: string, parentId: number | null, handlers: StreamHandlers) {
     const body = parentId !== null ? { content, parent_id: parentId } : { content }
-    const res = await openPostStream(`/api/v1/chats/${chatId}/messages/stream`, body)
+    const res = await openPostStream(`/api/v1/chats/${chatId}/messages/stream`, body, handlers.signal)
     await consumeSSE(res, handlers)
   },
   async regenerateMessage(
@@ -163,10 +170,24 @@ export const chatApi = {
     differentAngle: boolean,
     handlers: StreamHandlers,
   ) {
-    const res = await openPostStream(`/api/v1/chats/${chatId}/messages/regenerate`, {
-      user_message_id: userMessageId,
-      different_angle: differentAngle,
-    })
+    const res = await openPostStream(
+      `/api/v1/chats/${chatId}/messages/regenerate`,
+      {
+        user_message_id: userMessageId,
+        different_angle: differentAngle,
+      },
+      handlers.signal,
+    )
+    await consumeSSE(res, handlers)
+  },
+  async continueMessage(chatId: number, assistantMessageId: number, handlers: StreamHandlers) {
+    const res = await openPostStream(
+      `/api/v1/chats/${chatId}/messages/continue`,
+      {
+        assistant_message_id: assistantMessageId,
+      },
+      handlers.signal,
+    )
     await consumeSSE(res, handlers)
   },
 }

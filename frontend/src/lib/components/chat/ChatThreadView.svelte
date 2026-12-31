@@ -25,6 +25,8 @@
   let streaming = $state(false)
   let streamingContent = $state('')
   let regeneratingForUserMsgId = $state<number | null>(null)
+  let continuingMessageId = $state<number | null>(null)
+  let abortController: AbortController | null = null
   let error = $state('')
   let draft = $state('')
 
@@ -35,6 +37,10 @@
 
   function toParentKey(parentId: number | null): string {
     return parentId === null ? 'root' : String(parentId)
+  }
+
+  function isAbortError(err: unknown): boolean {
+    return err instanceof DOMException && err.name === 'AbortError'
   }
 
   let activePath = $derived.by<BranchNode[]>(() => {
@@ -83,10 +89,14 @@
 
   $effect(() => {
     const id = chat.id
+    abortController?.abort()
+    abortController = null
     loading = true
+    streaming = false
     error = ''
     streamingContent = ''
     regeneratingForUserMsgId = null
+    continuingMessageId = null
     selectedBranch = {}
     editingMessageId = null
     editDraft = ''
@@ -130,6 +140,21 @@
     editDraft = ''
   }
 
+  function handleStop() {
+    abortController?.abort()
+  }
+
+  async function syncMessagesAfterAbort(chatId: number) {
+    try {
+      const res = await chatApi.listMessages(chatId)
+      if (chat.id === chatId) {
+        messages = res.messages
+      }
+    } catch {
+      return
+    }
+  }
+
   async function handleCopy(msgId: number, text: string) {
     try {
       await navigator.clipboard.writeText(text)
@@ -149,10 +174,13 @@
     const trimmed = text.trim()
     if (!trimmed || streaming) return
 
+    const controller = new AbortController()
+    abortController = controller
     error = ''
     streaming = true
     streamingContent = ''
     regeneratingForUserMsgId = null
+    continuingMessageId = null
     editingMessageId = null
     editDraft = ''
 
@@ -176,6 +204,7 @@
 
     try {
       await chatApi.streamMessage(chat.id, trimmed, parentId, {
+        signal: controller.signal,
         onDelta(delta) {
           streamingContent += delta
         },
@@ -196,24 +225,34 @@
         },
       })
     } catch (err) {
-      messages = messages.filter((m) => m.id !== tempUserId)
-      error = err instanceof ApiError ? err.message : 'Failed to stream response'
-      streamingContent = ''
+      if (isAbortError(err)) {
+        streamingContent = ''
+        await syncMessagesAfterAbort(chat.id)
+      } else {
+        messages = messages.filter((m) => m.id !== tempUserId)
+        error = err instanceof ApiError ? err.message : 'Failed to stream response'
+        streamingContent = ''
+      }
     } finally {
       streaming = false
+      abortController = null
     }
   }
 
   async function handleRegenerate(assistantMsg: ChatMessage, differentAngle = false) {
     if (streaming || assistantMsg.parent_id === null) return
     const userMsgId = assistantMsg.parent_id
+    const controller = new AbortController()
+    abortController = controller
     error = ''
     streaming = true
     streamingContent = ''
     regeneratingForUserMsgId = userMsgId
+    continuingMessageId = null
 
     try {
       await chatApi.regenerateMessage(chat.id, userMsgId, differentAngle, {
+        signal: controller.signal,
         onDelta(delta) {
           streamingContent += delta
         },
@@ -227,11 +266,55 @@
         },
       })
     } catch (err) {
-      error = err instanceof ApiError ? err.message : 'Failed to regenerate response'
-      streamingContent = ''
+      if (isAbortError(err)) {
+        streamingContent = ''
+        await syncMessagesAfterAbort(chat.id)
+      } else {
+        error = err instanceof ApiError ? err.message : 'Failed to regenerate response'
+        streamingContent = ''
+      }
     } finally {
       streaming = false
       regeneratingForUserMsgId = null
+      abortController = null
+    }
+  }
+
+  async function handleContinue(assistantMsg: ChatMessage) {
+    if (streaming) return
+    const controller = new AbortController()
+    abortController = controller
+    error = ''
+    streaming = true
+    streamingContent = ''
+    regeneratingForUserMsgId = null
+    continuingMessageId = assistantMsg.id
+
+    try {
+      await chatApi.continueMessage(chat.id, assistantMsg.id, {
+        signal: controller.signal,
+        onDelta(delta) {
+          streamingContent += delta
+        },
+        onDone(payload) {
+          messages = messages.map((m) =>
+            m.id === payload.assistant_message.id ? payload.assistant_message : m,
+          )
+          streamingContent = ''
+        },
+      })
+    } catch (err) {
+      if (isAbortError(err)) {
+        streamingContent = ''
+        await syncMessagesAfterAbort(chat.id)
+      } else {
+        error = err instanceof ApiError ? err.message : 'Failed to continue response'
+        streamingContent = ''
+      }
+    } finally {
+      streaming = false
+      continuingMessageId = null
+      abortController = null
     }
   }
 
@@ -378,6 +461,8 @@
           <div class="space-y-2 group">
             {#if streaming && regeneratingForUserMsgId !== null && node.message.parent_id === regeneratingForUserMsgId}
               <MarkdownRenderer content={streamingContent} streaming={true} />
+            {:else if streaming && continuingMessageId === node.message.id}
+              <MarkdownRenderer content={node.message.content + streamingContent} streaming={true} />
             {:else}
               <MarkdownRenderer content={node.message.content} />
               <div class="flex items-center gap-1.5 text-[11px] text-[#9aa0a6]">
@@ -441,17 +526,37 @@
                     <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                   </svg>
                 </button>
+                <button
+                  type="button"
+                  onclick={() => handleContinue(node.message)}
+                  disabled={streaming}
+                  title="Continue generation"
+                  aria-label="Continue generation"
+                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed] transition-opacity"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                    <line x1="19" y1="5" x2="19" y2="19"></line>
+                  </svg>
+                </button>
               </div>
             {/if}
           </div>
         {/if}
       {/each}
 
-      {#if streaming && regeneratingForUserMsgId === null}
+      {#if streaming && regeneratingForUserMsgId === null && continuingMessageId === null}
         <MarkdownRenderer content={streamingContent} streaming={true} />
       {/if}
     {/if}
   </div>
 </section>
 
-<ChatComposer bind:value={draft} disabled={streaming} placeholder={`Message ${chat.persona.name}...`} onSend={handleSend} />
+<ChatComposer
+  bind:value={draft}
+  disabled={streaming}
+  {streaming}
+  placeholder={`Message ${chat.persona.name}...`}
+  onSend={handleSend}
+  onStop={handleStop}
+/>

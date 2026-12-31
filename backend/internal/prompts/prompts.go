@@ -7,12 +7,13 @@ import (
 	"text/template"
 )
 
-//go:embed system_prompt.txt regenerate_angle.txt
+//go:embed system_prompt.txt regenerate_angle.txt continue_generation.txt
 var promptFS embed.FS
 
 var (
 	systemPromptTmpl    *template.Template
 	regenerateAngleText string
+	continueGenText     string
 )
 
 func init() {
@@ -27,6 +28,12 @@ func init() {
 		panic(err)
 	}
 	regenerateAngleText = strings.TrimSpace(string(rawRegen))
+
+	rawContinue, err := promptFS.ReadFile("continue_generation.txt")
+	if err != nil {
+		panic(err)
+	}
+	continueGenText = strings.TrimSpace(string(rawContinue))
 }
 
 type SystemPromptData struct {
@@ -53,4 +60,8 @@ func BuildSystemPrompt(data SystemPromptData) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(buf.String()), nil
+}
+
+func ContinueInstruction() string {
+	return continueGenText
 }
