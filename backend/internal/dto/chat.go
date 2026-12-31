@@ -19,6 +19,17 @@ type PersonaListResponse struct {
 	Personas []PersonaResponse `json:"personas"`
 }
 
+type ExplanationStyleResponse struct {
+	ID     uint   `json:"id"`
+	Slug   string `json:"slug"`
+	Label  string `json:"label"`
+	Prompt string `json:"prompt"`
+}
+
+type ExplanationStyleListResponse struct {
+	Styles []ExplanationStyleResponse `json:"styles"`
+}
+
 type CreateChatRequest struct {
 	CSRFHeader
 	Title            string `json:"title" binding:"max=160"`

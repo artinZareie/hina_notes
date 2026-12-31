@@ -14,6 +14,7 @@ var allModels = []any{
 	&models.LearnerProfile{},
 	&models.TermsOfService{},
 	&models.Persona{},
+	&models.ExplanationStyle{},
 	&models.Chat{},
 	&models.Message{},
 }

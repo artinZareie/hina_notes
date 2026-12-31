@@ -34,6 +34,10 @@ func (s *ChatService) ListPersonas(ctx context.Context) ([]models.Persona, error
 	return s.repo.ListPersonas(ctx)
 }
 
+func (s *ChatService) ListExplanationStyles(ctx context.Context) ([]models.ExplanationStyle, error) {
+	return s.repo.ListExplanationStyles(ctx)
+}
+
 func (s *ChatService) CreateChat(ctx context.Context, userID uint, req dto.CreateChatRequest) (*models.Chat, error) {
 	persona, err := s.repo.FindPersonaByID(ctx, req.PersonaID)
 	if err != nil {

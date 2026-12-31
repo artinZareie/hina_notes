@@ -4,7 +4,7 @@
   import Header from '../components/Header.svelte'
   import NewChatStudio from '../components/chat/NewChatStudio.svelte'
   import ChatThreadView from '../components/chat/ChatThreadView.svelte'
-  import { chatApi, type Chat, type Persona } from '../api/chat'
+  import { chatApi, type Chat, type ExplanationStyle, type Persona } from '../api/chat'
   import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
@@ -14,6 +14,7 @@
   let loadError = $state('')
 
   let personas = $state<Persona[]>([])
+  let styles = $state<ExplanationStyle[]>([])
   let chats = $state<Chat[]>([])
   let activeChatId = $state<number | null>(null)
   let deletingId = $state<number | null>(null)
@@ -34,8 +35,13 @@
     loading = true
     loadError = ''
     try {
-      const [personasRes, chatsRes] = await Promise.all([chatApi.listPersonas(), chatApi.listChats()])
+      const [personasRes, stylesRes, chatsRes] = await Promise.all([
+        chatApi.listPersonas(),
+        chatApi.listExplanationStyles(),
+        chatApi.listChats(),
+      ])
       personas = personasRes.personas
+      styles = stylesRes.styles
       chats = chatsRes.chats
       if (chats.length > 0) {
         activeChatId = chats[0].id
@@ -213,7 +219,7 @@
     {#if activeChat}
       <ChatThreadView chat={activeChat} />
     {:else}
-      <NewChatStudio {personas} loadingPersonas={loading} onCreated={handleCreated} />
+      <NewChatStudio {personas} {styles} loadingPersonas={loading} onCreated={handleCreated} />
     {/if}
   </main>
 </div>

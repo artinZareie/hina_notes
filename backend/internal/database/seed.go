@@ -66,11 +66,47 @@ var defaultPersonas = []personaSeed{
 	},
 }
 
+var defaultExplanationStyles = []models.ExplanationStyle{
+	{
+		Slug:      "simple",
+		Label:     "Simple",
+		Prompt:    "Explain in plain, everyday language with zero unnecessary jargon.",
+		SortOrder: 1,
+	},
+	{
+		Slug:      "analogy",
+		Label:     "Analogy",
+		Prompt:    "Explain using a vivid, memorable analogy from the real world.",
+		SortOrder: 2,
+	},
+	{
+		Slug:      "story",
+		Label:     "Story",
+		Prompt:    "Turn the concept into a short narrative with characters and tension.",
+		SortOrder: 3,
+	},
+	{
+		Slug:      "step-by-step",
+		Label:     "Step-by-step",
+		Prompt:    "Break it down into clear, numbered steps building from first principles.",
+		SortOrder: 4,
+	},
+	{
+		Slug:      "expert",
+		Label:     "Expert",
+		Prompt:    "Give a rigorous, technical explanation covering trade-offs and edge cases.",
+		SortOrder: 5,
+	},
+}
+
 func Seed(db *gorm.DB, termsVersion string) error {
 	if err := seedTerms(db, termsVersion); err != nil {
 		return err
 	}
 	if err := seedPersonas(db); err != nil {
+		return err
+	}
+	if err := seedExplanationStyles(db); err != nil {
 		return err
 	}
 	return nil
@@ -135,6 +171,24 @@ func seedPersonas(db *gorm.DB) error {
 		}
 		if err := db.Create(&record).Error; err != nil {
 			return fmt.Errorf("seed persona %s create: %w", p.slug, err)
+		}
+	}
+	return nil
+}
+
+func seedExplanationStyles(db *gorm.DB) error {
+	for _, st := range defaultExplanationStyles {
+		var existing models.ExplanationStyle
+		err := db.Where("slug = ?", st.Slug).First(&existing).Error
+		if err == nil {
+			continue
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("seed explanation style %s lookup: %w", st.Slug, err)
+		}
+		record := st
+		if err := db.Create(&record).Error; err != nil {
+			return fmt.Errorf("seed explanation style %s create: %w", st.Slug, err)
 		}
 	}
 	return nil

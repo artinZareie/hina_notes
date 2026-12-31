@@ -36,6 +36,11 @@ func (h *ChatController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 		option.Response(http.StatusOK, new(dto.PersonaListResponse)),
 	)
 
+	rg.GET("/explanation-styles", h.ListExplanationStyles).With(
+		option.Summary("List available explanation style presets"),
+		option.Response(http.StatusOK, new(dto.ExplanationStyleListResponse)),
+	)
+
 	chats := rg.Group("/chats")
 
 	chats.POST("", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.CreateChat).With(
@@ -134,6 +139,26 @@ func (h *ChatController) ListPersonas(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, dto.PersonaListResponse{Personas: out})
+}
+
+func (h *ChatController) ListExplanationStyles(c *gin.Context) {
+	styles, err := h.svc.ListExplanationStyles(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load explanation styles"})
+		return
+	}
+
+	out := make([]dto.ExplanationStyleResponse, 0, len(styles))
+	for _, st := range styles {
+		out = append(out, dto.ExplanationStyleResponse{
+			ID:     st.ID,
+			Slug:   st.Slug,
+			Label:  st.Label,
+			Prompt: st.Prompt,
+		})
+	}
+
+	c.JSON(http.StatusOK, dto.ExplanationStyleListResponse{Styles: out})
 }
 
 func (h *ChatController) CreateChat(c *gin.Context) {

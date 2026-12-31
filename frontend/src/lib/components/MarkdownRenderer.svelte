@@ -1,4 +1,5 @@
 <script lang="ts">
+  import 'katex/dist/katex.min.css'
   import { renderMarkdown } from '../markdown'
 
   interface Props {

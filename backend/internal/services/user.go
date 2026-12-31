@@ -31,17 +31,26 @@ var (
 var ErrSamePassword = errors.New("new password must be different from current password")
 
 type UserService struct {
-	users    *repositories.UserRepository
-	profiles *repositories.ProfileRepository
-	aesKey   []byte
+	users                *repositories.UserRepository
+	profiles             *repositories.ProfileRepository
+	aesKey               []byte
+	verificationTokenTTL time.Duration
 }
 
-func NewUserService(users *repositories.UserRepository, profiles *repositories.ProfileRepository, totpKey string) (*UserService, error) {
+func NewUserService(users *repositories.UserRepository, profiles *repositories.ProfileRepository, totpKey string, verificationTokenTTL time.Duration) (*UserService, error) {
 	key, err := ParseAES256Key(totpKey)
 	if err != nil {
 		return nil, err
 	}
-	return &UserService{users: users, profiles: profiles, aesKey: key}, nil
+	if verificationTokenTTL <= 0 {
+		verificationTokenTTL = 24 * time.Hour
+	}
+	return &UserService{
+		users:                users,
+		profiles:             profiles,
+		aesKey:               key,
+		verificationTokenTTL: verificationTokenTTL,
+	}, nil
 }
 
 func (s *UserService) Register(ctx context.Context, req dto.RegisterRequest) (*models.User, error) {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 )
 
 type LaunchMode string
@@ -61,18 +62,20 @@ type LLMConfig struct {
 	APIKey  string
 	BaseURL string
 	Model   string
+	Timeout time.Duration
 }
 
 type Config struct {
-	Mode              LaunchMode
-	ServerArgs        ServerConfig
-	DatabaseArgs      DatabaseConnectionConfig
-	RedisArgs         RedisConfig
-	MailArgs          MailConfig
-	LLMArgs           LLMConfig
-	FrontendUrl       string
-	TOTPEncryptionKey string
-	TermsVersion      string
+	Mode                 LaunchMode
+	ServerArgs           ServerConfig
+	DatabaseArgs         DatabaseConnectionConfig
+	RedisArgs            RedisConfig
+	MailArgs             MailConfig
+	LLMArgs              LLMConfig
+	FrontendUrl          string
+	TOTPEncryptionKey    string
+	TermsVersion         string
+	VerificationTokenTTL time.Duration
 }
 
 func GetEnv(key, fallback string) string {
@@ -83,6 +86,18 @@ func GetEnv(key, fallback string) string {
 	return fallback
 }
 
+func GetEnvInt(key string, fallback int) int {
+	raw := GetEnv(key, "")
+	if raw == "" {
+		return fallback
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil {
+		return fallback
+	}
+	return v
+}
+
 func LoadConfig() (Config, error) {
 	port := GetEnv("port", "8080")
 	base_url := GetEnv("base_url", "localhost")
@@ -90,14 +105,18 @@ func LoadConfig() (Config, error) {
 	db_url := GetEnv("db_url", "localhost")
 
 	if err != nil {
-		fmt.Errorf("Failed to parse launch mode.")
 		mode, _ = ParseLaunchMode("debug")
 	}
 
-	mail_port, err := strconv.Atoi(GetEnv("mail_port", "1025"))
-	if err != nil {
-		fmt.Errorf("Failed to parse mail port.")
-		mail_port = 1025
+	mailPort := GetEnvInt("mail_port", 1025)
+	redisDB := GetEnvInt("redis_db", 0)
+	llmTimeoutSec := GetEnvInt("llm_timeout_seconds", 60)
+	if llmTimeoutSec <= 0 {
+		llmTimeoutSec = 60
+	}
+	verifyTTLHours := GetEnvInt("verification_token_ttl_hours", 24)
+	if verifyTTLHours <= 0 {
+		verifyTTLHours = 24
 	}
 
 	cfg := Config{
@@ -116,11 +135,11 @@ func LoadConfig() (Config, error) {
 			Username: GetEnv("redis_username", ""),
 			Password: GetEnv("redis_password", ""),
 			Secret:   os.Getenv("session_secret"),
-			DB:       0,
+			DB:       redisDB,
 		},
 		MailArgs: MailConfig{
 			Host:       GetEnv("mail_host", "localhost"),
-			Port:       mail_port,
+			Port:       mailPort,
 			Username:   GetEnv("mail_username", ""),
 			Password:   GetEnv("mail_password", ""),
 			From:       GetEnv("mail_from", "noreply@hina.local"),
@@ -130,10 +149,12 @@ func LoadConfig() (Config, error) {
 			APIKey:  GetEnv("openapi_key", ""),
 			BaseURL: GetEnv("openapi_url", "https://api.metisai.ir"),
 			Model:   GetEnv("llm_model", "deepseek-flash"),
+			Timeout: time.Duration(llmTimeoutSec) * time.Second,
 		},
-		FrontendUrl:       GetEnv("frontend_url", "localhost:8080"),
-		TOTPEncryptionKey: GetEnv("totp_encryption_key", ""),
-		TermsVersion:      GetEnv("terms_version", "1.0.0"),
+		FrontendUrl:          GetEnv("frontend_url", "localhost:8080"),
+		TOTPEncryptionKey:    GetEnv("totp_encryption_key", ""),
+		TermsVersion:         GetEnv("terms_version", "1.0.0"),
+		VerificationTokenTTL: time.Duration(verifyTTLHours) * time.Hour,
 	}
 
 	if _, err := strconv.Atoi(port); err != nil {

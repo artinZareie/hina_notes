@@ -47,7 +47,10 @@ type openAIStreamChunk struct {
 	} `json:"error,omitempty"`
 }
 
-func NewOpenAIClient(apiKey, baseURL, model string) *OpenAIClient {
+func NewOpenAIClient(apiKey, baseURL, model string, responseTimeout time.Duration) *OpenAIClient {
+	if responseTimeout <= 0 {
+		responseTimeout = 60 * time.Second
+	}
 	return &OpenAIClient{
 		apiKey:  strings.TrimSpace(apiKey),
 		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
@@ -55,29 +58,32 @@ func NewOpenAIClient(apiKey, baseURL, model string) *OpenAIClient {
 		httpClient: &http.Client{
 			Timeout: 0,
 			Transport: &http.Transport{
-				ResponseHeaderTimeout: 60 * time.Second,
+				ResponseHeaderTimeout: responseTimeout,
 			},
 		},
 	}
 }
 
-func (c *OpenAIClient) completionsURL() string {
-	base := c.baseURL
-	if base == "" {
-		base = "https://api.metisai.ir"
+func (c *OpenAIClient) completionsURL() (string, error) {
+	if c.baseURL == "" {
+		return "", errors.New("llm base url is not configured")
 	}
-	if strings.HasSuffix(base, "/chat/completions") {
-		return base
+	if strings.HasSuffix(c.baseURL, "/chat/completions") {
+		return c.baseURL, nil
 	}
-	if strings.HasSuffix(base, "/v1") {
-		return base + "/chat/completions"
+	if strings.HasSuffix(c.baseURL, "/v1") {
+		return c.baseURL + "/chat/completions", nil
 	}
-	return base + "/v1/chat/completions"
+	return c.baseURL + "/v1/chat/completions", nil
 }
 
 func (c *OpenAIClient) StreamCompletion(ctx context.Context, req StreamRequest, onDelta func(delta string) error) (string, error) {
 	if c.model == "" {
 		return "", errors.New("llm model is not configured")
+	}
+	endpoint, err := c.completionsURL()
+	if err != nil {
+		return "", err
 	}
 
 	messages := make([]ChatMessage, 0, len(req.Messages)+1)
@@ -98,7 +104,7 @@ func (c *OpenAIClient) StreamCompletion(ctx context.Context, req StreamRequest, 
 		return "", fmt.Errorf("marshal llm request: %w", err)
 	}
 
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.completionsURL(), bytes.NewReader(payload))
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return "", fmt.Errorf("create llm request: %w", err)
 	}

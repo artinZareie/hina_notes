@@ -1,43 +1,21 @@
 <script lang="ts">
   import PersonaPickerModal from './PersonaPickerModal.svelte'
-  import { chatApi, type Chat, type Persona } from '../../api/chat'
+  import { chatApi, type Chat, type ExplanationStyle, type Persona } from '../../api/chat'
   import { ApiError } from '../../api/client'
 
   interface Props {
     personas: Persona[]
+    styles: ExplanationStyle[]
     loadingPersonas: boolean
     onCreated: (chat: Chat) => void
   }
 
-  let { personas, loadingPersonas, onCreated }: Props = $props()
-
-  const stylePresets = [
-    {
-      label: 'Simple',
-      prompt: 'Explain in plain, everyday language with zero unnecessary jargon.',
-    },
-    {
-      label: 'Analogy',
-      prompt: 'Explain using a vivid, memorable analogy from the real world.',
-    },
-    {
-      label: 'Story',
-      prompt: 'Turn the concept into a short narrative with characters and tension.',
-    },
-    {
-      label: 'Step-by-step',
-      prompt: 'Break it down into clear, numbered steps building from first principles.',
-    },
-    {
-      label: 'Expert',
-      prompt: 'Give a rigorous, technical explanation covering trade-offs and edge cases.',
-    },
-  ]
+  let { personas, styles, loadingPersonas, onCreated }: Props = $props()
 
   let topic = $state('')
   let title = $state('')
   let selectedPersonaId = $state<number | null>(null)
-  let explanationStyle = $state(stylePresets[0].prompt)
+  let explanationStyle = $state('')
   let pickerOpen = $state(false)
   let creating = $state(false)
   let error = $state('')
@@ -45,6 +23,12 @@
   $effect(() => {
     if (selectedPersonaId === null && personas.length > 0) {
       selectedPersonaId = personas[0].id
+    }
+  })
+
+  $effect(() => {
+    if (!explanationStyle && styles.length > 0) {
+      explanationStyle = styles[0].prompt
     }
   })
 
@@ -183,7 +167,7 @@
       <div class="space-y-3">
         <span class="block text-xs font-medium text-[#9aa0a6]">Explanation style</span>
         <div class="flex flex-wrap gap-2">
-          {#each stylePresets as preset (preset.label)}
+          {#each styles as preset (preset.id)}
             <button
               type="button"
               onclick={() => (explanationStyle = preset.prompt)}

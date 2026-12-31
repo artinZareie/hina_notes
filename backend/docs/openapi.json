@@ -602,6 +602,24 @@
         }
       }
     },
+    "/api/v1/explanation-styles": {
+      "get": {
+        "summary": "List available explanation style presets",
+        "description": "List available explanation style presets",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoExplanationStyleListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/personas": {
       "get": {
         "summary": "List available personas",
@@ -1604,6 +1622,36 @@
         "type": "object",
         "properties": {
           "error": {
+            "type": "string"
+          }
+        }
+      },
+      "DtoExplanationStyleListResponse": {
+        "type": "object",
+        "properties": {
+          "styles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DtoExplanationStyleResponse"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "DtoExplanationStyleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           }
         }

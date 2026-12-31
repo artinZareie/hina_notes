@@ -1,3 +1,5 @@
+import katex from 'katex'
+
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -5,6 +7,18 @@ function escapeHtml(raw: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
+}
+
+function renderMath(expr: string, displayMode: boolean): string {
+  try {
+    return katex.renderToString(expr.trim(), {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+    })
+  } catch {
+    return escapeHtml(expr)
+  }
 }
 
 function renderInline(raw: string): string {
@@ -15,21 +29,19 @@ function renderInline(raw: string): string {
     return `\u0000${idx}\u0000`
   }
 
-  let text = escapeHtml(raw)
+  let text = raw
 
   text = text.replace(/`([^`\n]+)`/g, (_, code) =>
     stash(
-      `<code class="px-1.5 py-0.5 rounded-md bg-white/[0.08] text-[#a8c7fa] font-mono text-[0.88em]">${code}</code>`,
+      `<code class="px-1.5 py-0.5 rounded-md bg-white/[0.08] text-[#a8c7fa] font-mono text-[0.88em]">${escapeHtml(code)}</code>`,
     ),
   )
 
-  text = text.replace(/\\\((.+?)\\\)/g, (_, expr) =>
-    stash(`<span class="font-serif italic text-[#d2e3fc] px-0.5">${expr}</span>`),
-  )
+  text = text.replace(/\\\((.+?)\\\)/g, (_, expr) => stash(renderMath(expr, false)))
 
-  text = text.replace(/\$([^$\n]+?)\$/g, (_, expr) =>
-    stash(`<span class="font-serif italic text-[#d2e3fc] px-0.5">${expr}</span>`),
-  )
+  text = text.replace(/(?<!\\)\$([^$\n]+?)\$/g, (_, expr) => stash(renderMath(expr, false)))
+
+  text = escapeHtml(text)
 
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) =>
     stash(
@@ -84,7 +96,7 @@ export function renderMarkdown(source: string): string {
       if (trimmed.length > opening.length + closing.length && trimmed.endsWith(closing)) {
         const inner = trimmed.slice(opening.length, -closing.length).trim()
         out.push(
-          `<div class="my-4 py-3 px-4 rounded-2xl bg-white/[0.03] text-center font-serif italic text-[16px] text-[#d2e3fc] overflow-x-auto">${escapeHtml(inner)}</div>`,
+          `<div class="my-4 py-3 px-4 rounded-2xl bg-white/[0.03] overflow-x-auto text-[#e8eaed]">${renderMath(inner, true)}</div>`,
         )
         i += 1
         continue
@@ -103,7 +115,7 @@ export function renderMarkdown(source: string): string {
         i += 1
       }
       out.push(
-        `<div class="my-4 py-3 px-4 rounded-2xl bg-white/[0.03] text-center font-serif italic text-[16px] text-[#d2e3fc] overflow-x-auto">${escapeHtml(mathLines.join('\n'))}</div>`,
+        `<div class="my-4 py-3 px-4 rounded-2xl bg-white/[0.03] overflow-x-auto text-[#e8eaed]">${renderMath(mathLines.join('\n'), true)}</div>`,
       )
       continue
     }

@@ -9,6 +9,13 @@ export interface Persona {
   avatar_svg: string
 }
 
+export interface ExplanationStyle {
+  id: number
+  slug: string
+  label: string
+  prompt: string
+}
+
 export interface Chat {
   id: number
   title: string
@@ -123,6 +130,9 @@ async function consumeSSE(res: Response, handlers: StreamHandlers) {
 export const chatApi = {
   listPersonas() {
     return request<{ personas: Persona[] }>('GET', '/api/v1/personas')
+  },
+  listExplanationStyles() {
+    return request<{ styles: ExplanationStyle[] }>('GET', '/api/v1/explanation-styles')
   },
   listChats() {
     return request<{ chats: Chat[] }>('GET', '/api/v1/chats')

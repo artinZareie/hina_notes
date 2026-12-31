@@ -18,8 +18,6 @@ import (
 	"gorm.io/gorm"
 )
 
-const verificationTokenTTL = 24 * time.Hour
-
 var (
 	ErrInvalidVerificationToken = errors.New("invalid or expired verification token")
 	ErrEmailAlreadyVerified     = errors.New("email is already verified")
@@ -63,7 +61,7 @@ func (s *UserService) SendVerificationEmail(ctx context.Context, userID uint, ve
 	record := &models.EmailVerificationToken{
 		UserID:    user.ID,
 		TokenHash: tokenHash,
-		ExpiresAt: now.Add(verificationTokenTTL),
+		ExpiresAt: now.Add(s.verificationTokenTTL),
 	}
 
 	if err := s.users.ReplaceVerificationToken(ctx, record); err != nil {

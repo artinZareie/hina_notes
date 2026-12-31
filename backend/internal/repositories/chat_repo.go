@@ -29,6 +29,12 @@ func (r *ChatRepository) FindPersonaByID(ctx context.Context, id uint) (*models.
 	return &persona, nil
 }
 
+func (r *ChatRepository) ListExplanationStyles(ctx context.Context) ([]models.ExplanationStyle, error) {
+	var styles []models.ExplanationStyle
+	err := r.db.WithContext(ctx).Order("sort_order ASC, id ASC").Find(&styles).Error
+	return styles, err
+}
+
 func (r *ChatRepository) CreateChat(ctx context.Context, chat *models.Chat) error {
 	return r.db.WithContext(ctx).Create(chat).Error
 }

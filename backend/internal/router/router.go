@@ -48,7 +48,7 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 			profileRepo := repositories.NewProfileRepository(db)
 			chatRepo := repositories.NewChatRepository(db)
 
-			userSvc, err := services.NewUserService(userRepo, profileRepo, cfg.TOTPEncryptionKey)
+			userSvc, err := services.NewUserService(userRepo, profileRepo, cfg.TOTPEncryptionKey, cfg.VerificationTokenTTL)
 			if err != nil {
 				return nil, fmt.Errorf("invalid totp key: %w", err)
 			}
@@ -62,7 +62,7 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 			userCtrl := controllers.NewUserController(userSvc, mailer, cfg)
 			userCtrl.RegisterRoutes(v1, authMW)
 
-			openaiClient := llm.NewOpenAIClient(cfg.LLMArgs.APIKey, cfg.LLMArgs.BaseURL, cfg.LLMArgs.Model)
+			openaiClient := llm.NewOpenAIClient(cfg.LLMArgs.APIKey, cfg.LLMArgs.BaseURL, cfg.LLMArgs.Model, cfg.LLMArgs.Timeout)
 			chatSvc := services.NewChatService(chatRepo, profileRepo, openaiClient)
 			chatCtrl := controllers.NewChatController(chatSvc, cfg)
 			chatCtrl.RegisterRoutes(v1, authMW)
