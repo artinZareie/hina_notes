@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"time"
 
 	"github.com/artinZareie/hina_notes/backend/internal/models"
 	"gorm.io/gorm"
@@ -107,4 +108,11 @@ func (r *ChatRepository) FindMessageByIDAndChatID(ctx context.Context, msgID, ch
 
 func (r *ChatRepository) SaveMessage(ctx context.Context, msg *models.Message) error {
 	return r.db.WithContext(ctx).Save(msg).Error
+}
+
+func (r *ChatRepository) TouchChat(ctx context.Context, chatID uint) error {
+	return r.db.WithContext(ctx).
+		Model(&models.Chat{}).
+		Where("id = ?", chatID).
+		Update("updated_at", time.Now().UTC()).Error
 }

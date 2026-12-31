@@ -19,6 +19,7 @@ var (
 	ErrParentMessageNotFound = errors.New("parent message not found")
 	ErrInvalidRegenTarget    = errors.New("can only regenerate from a user message")
 	ErrInvalidContinueTarget = errors.New("can only continue an assistant message")
+	ErrEmptyModelResponse    = errors.New("empty response from model")
 )
 
 type ChatService struct {
@@ -268,17 +269,24 @@ func (s *ChatService) ContinueMessage(
 		Messages:     llmMessages,
 	}, onDelta)
 	if streamErr != nil {
-		if errors.Is(streamErr, context.Canceled) && strings.TrimSpace(continuation) != "" {
+		if (errors.Is(streamErr, context.Canceled) || ctx.Err() != nil) && strings.TrimSpace(continuation) != "" {
+			bg := context.WithoutCancel(ctx)
 			target.Content += continuation
-			_ = s.repo.SaveMessage(context.WithoutCancel(ctx), target)
+			_ = s.repo.SaveMessage(bg, target)
+			_ = s.repo.TouchChat(bg, chat.ID)
 		}
 		return nil, streamErr
+	}
+
+	if strings.TrimSpace(continuation) == "" {
+		return nil, ErrEmptyModelResponse
 	}
 
 	target.Content += continuation
 	if err := s.repo.SaveMessage(ctx, target); err != nil {
 		return nil, err
 	}
+	_ = s.repo.TouchChat(ctx, chat.ID)
 
 	return target, nil
 }
@@ -321,16 +329,22 @@ func (s *ChatService) generateAssistantReply(
 		Messages:     llmMessages,
 	}, onDelta)
 	if streamErr != nil {
-		if errors.Is(streamErr, context.Canceled) && strings.TrimSpace(fullReply) != "" {
+		if (errors.Is(streamErr, context.Canceled) || ctx.Err() != nil) && strings.TrimSpace(fullReply) != "" {
+			bg := context.WithoutCancel(ctx)
 			partial := &models.Message{
 				ChatID:   chat.ID,
 				ParentID: &userMsgID,
 				Role:     "assistant",
 				Content:  fullReply,
 			}
-			_ = s.repo.CreateMessage(context.WithoutCancel(ctx), partial)
+			_ = s.repo.CreateMessage(bg, partial)
+			_ = s.repo.TouchChat(bg, chat.ID)
 		}
 		return nil, streamErr
+	}
+
+	if strings.TrimSpace(fullReply) == "" {
+		return nil, ErrEmptyModelResponse
 	}
 
 	assistantMsg := &models.Message{
@@ -342,6 +356,7 @@ func (s *ChatService) generateAssistantReply(
 	if err := s.repo.CreateMessage(ctx, assistantMsg); err != nil {
 		return nil, err
 	}
+	_ = s.repo.TouchChat(ctx, chat.ID)
 
 	return assistantMsg, nil
 }
