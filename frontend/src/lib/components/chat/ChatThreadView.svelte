@@ -27,6 +27,7 @@
   let regeneratingForUserMsgId = $state<number | null>(null)
   let continuingMessageId = $state<number | null>(null)
   let abortController: AbortController | null = null
+  const autoStartedChatIds = new Set<number>()
   let error = $state('')
   let draft = $state('')
 
@@ -105,6 +106,14 @@
       .then((res) => {
         if (chat.id === id) {
           messages = res.messages
+          if (res.messages.length === 0 && chat.topic.trim() && !autoStartedChatIds.has(id)) {
+            autoStartedChatIds.add(id)
+            queueMicrotask(() => {
+              if (chat.id === id) {
+                sendWithParent(chat.topic, null)
+              }
+            })
+          }
         }
       })
       .catch((err) => {
@@ -368,11 +377,13 @@
       </div>
     </header>
 
-    <div class="flex justify-end">
-      <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[82%] text-[15px] leading-relaxed">
-        <MarkdownRenderer content={chat.topic} />
+    {#if !loading && activePath.length > 0 && activePath[0].message.content.trim() !== chat.topic.trim()}
+      <div class="flex justify-end">
+        <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[82%] text-[15px] leading-relaxed">
+          <MarkdownRenderer content={chat.topic} />
+        </div>
       </div>
-    </div>
+    {/if}
 
     {#if error}
       <p class="text-xs text-[#f28b82]">{error}</p>
