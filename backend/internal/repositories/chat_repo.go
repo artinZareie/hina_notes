@@ -59,6 +59,42 @@ func (r *ChatRepository) SaveChat(ctx context.Context, chat *models.Chat) error 
 }
 
 func (r *ChatRepository) DeleteChatByIDAndUserID(ctx context.Context, chatID, userID uint) (int64, error) {
-	res := r.db.WithContext(ctx).Where("id = ? AND user_id = ?", chatID, userID).Delete(&models.Chat{})
-	return res.RowsAffected, res.Error
+	var rows int64
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var chat models.Chat
+		if err := tx.Where("id = ? AND user_id = ?", chatID, userID).First(&chat).Error; err != nil {
+			if err == gorm.ErrRecordNotFound {
+				return nil
+			}
+			return err
+		}
+		if err := tx.Unscoped().Where("chat_id = ?", chat.ID).Delete(&models.Message{}).Error; err != nil {
+			return err
+		}
+		res := tx.Delete(&chat)
+		rows = res.RowsAffected
+		return res.Error
+	})
+	return rows, err
+}
+
+func (r *ChatRepository) ListMessagesByChatID(ctx context.Context, chatID uint) ([]models.Message, error) {
+	var messages []models.Message
+	err := r.db.WithContext(ctx).
+		Where("chat_id = ?", chatID).
+		Order("id ASC").
+		Find(&messages).Error
+	return messages, err
+}
+
+func (r *ChatRepository) CreateMessage(ctx context.Context, msg *models.Message) error {
+	return r.db.WithContext(ctx).Create(msg).Error
+}
+
+func (r *ChatRepository) FindMessageByIDAndChatID(ctx context.Context, msgID, chatID uint) (*models.Message, error) {
+	var msg models.Message
+	if err := r.db.WithContext(ctx).Where("id = ? AND chat_id = ?", msgID, chatID).First(&msg).Error; err != nil {
+		return nil, err
+	}
+	return &msg, nil
 }

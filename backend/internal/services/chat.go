@@ -3,25 +3,29 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/artinZareie/hina_notes/backend/internal/dto"
+	"github.com/artinZareie/hina_notes/backend/internal/llm"
 	"github.com/artinZareie/hina_notes/backend/internal/models"
 	"github.com/artinZareie/hina_notes/backend/internal/repositories"
 	"gorm.io/gorm"
 )
 
 var (
-	ErrPersonaNotFound = errors.New("persona not found")
-	ErrChatNotFound    = errors.New("chat not found")
+	ErrPersonaNotFound       = errors.New("persona not found")
+	ErrChatNotFound          = errors.New("chat not found")
+	ErrParentMessageNotFound = errors.New("parent message not found")
 )
 
 type ChatService struct {
-	repo *repositories.ChatRepository
+	repo   *repositories.ChatRepository
+	openai *llm.OpenAIClient
 }
 
-func NewChatService(repo *repositories.ChatRepository) *ChatService {
-	return &ChatService{repo: repo}
+func NewChatService(repo *repositories.ChatRepository, openai *llm.OpenAIClient) *ChatService {
+	return &ChatService{repo: repo, openai: openai}
 }
 
 func (s *ChatService) ListPersonas(ctx context.Context) ([]models.Persona, error) {
@@ -123,6 +127,113 @@ func (s *ChatService) DeleteChat(ctx context.Context, userID, chatID uint) error
 		return ErrChatNotFound
 	}
 	return nil
+}
+
+func (s *ChatService) ListMessages(ctx context.Context, userID, chatID uint) ([]models.Message, error) {
+	if _, err := s.GetChat(ctx, userID, chatID); err != nil {
+		return nil, err
+	}
+	return s.repo.ListMessagesByChatID(ctx, chatID)
+}
+
+func (s *ChatService) StreamMessage(
+	ctx context.Context,
+	userID, chatID uint,
+	parentID *uint,
+	content string,
+	onDelta func(delta string) error,
+) (*models.Message, *models.Message, error) {
+	chat, err := s.GetChat(ctx, userID, chatID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if parentID != nil {
+		if _, err := s.repo.FindMessageByIDAndChatID(ctx, *parentID, chat.ID); err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, nil, ErrParentMessageNotFound
+			}
+			return nil, nil, err
+		}
+	}
+
+	trimmed := strings.TrimSpace(content)
+	if trimmed == "" {
+		return nil, nil, errors.New("message content cannot be empty")
+	}
+
+	userMsg := &models.Message{
+		ChatID:   chat.ID,
+		ParentID: parentID,
+		Role:     "user",
+		Content:  trimmed,
+	}
+	if err := s.repo.CreateMessage(ctx, userMsg); err != nil {
+		return nil, nil, err
+	}
+
+	allMessages, err := s.repo.ListMessagesByChatID(ctx, chat.ID)
+	if err != nil {
+		return userMsg, nil, err
+	}
+
+	branchHistory := buildBranchHistory(allMessages, userMsg.ID)
+	llmMessages := make([]llm.ChatMessage, 0, len(branchHistory))
+	for _, m := range branchHistory {
+		llmMessages = append(llmMessages, llm.ChatMessage{
+			Role:    m.Role,
+			Content: m.Content,
+		})
+	}
+
+	systemPrompt := fmt.Sprintf("%s\nExplanation style: %s\nTopic: %s", chat.Persona.SystemPrompt, chat.ExplanationStyle, chat.Topic)
+	fullReply, err := s.openai.StreamCompletion(ctx, llm.StreamRequest{
+		SystemPrompt: systemPrompt,
+		Messages:     llmMessages,
+	}, onDelta)
+	if err != nil {
+		return userMsg, nil, err
+	}
+
+	userMsgID := userMsg.ID
+	assistantMsg := &models.Message{
+		ChatID:   chat.ID,
+		ParentID: &userMsgID,
+		Role:     "assistant",
+		Content:  fullReply,
+	}
+	if err := s.repo.CreateMessage(ctx, assistantMsg); err != nil {
+		return userMsg, nil, err
+	}
+
+	return userMsg, assistantMsg, nil
+}
+
+func buildBranchHistory(all []models.Message, leafID uint) []models.Message {
+	byID := make(map[uint]models.Message, len(all))
+	for _, m := range all {
+		byID[m.ID] = m
+	}
+
+	var reversed []models.Message
+	currID := leafID
+	for {
+		msg, ok := byID[currID]
+		if !ok {
+			break
+		}
+		reversed = append(reversed, msg)
+		if msg.ParentID == nil {
+			break
+		}
+		currID = *msg.ParentID
+	}
+
+	for i, j := 0, len(reversed)-1; i < j; i, j = i+1, j-1 {
+		reversed[i], reversed[j] = reversed[j], reversed[i]
+	}
+
+	return reversed
 }
 
 func deriveTitleFromTopic(topic string) string {

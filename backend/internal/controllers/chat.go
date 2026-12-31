@@ -1,7 +1,9 @@
 package controllers
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -81,6 +83,27 @@ func (h *ChatController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 		option.Security("cookieAuth"),
 		option.Request(new(dto.DeleteChatRequest)),
 		option.Response(http.StatusOK, new(dto.MessageResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
+		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
+
+	chats.GET("/:id/messages", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.ListMessages).With(
+		option.Summary("List messages in a chat"),
+		option.Security("cookieAuth"),
+		option.Request(new(dto.ChatIDParam)),
+		option.Response(http.StatusOK, new(dto.ChatMessageListResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
+		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
+
+	chats.POST("/:id/messages/stream", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.StreamMessage).With(
+		option.Summary("Send a message and stream the assistant response via SSE"),
+		option.Security("cookieAuth"),
+		option.Request(new(dto.SendMessageRequest)),
+		option.Response(http.StatusOK, new(dto.MessageResponse)),
+		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
 		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
 		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
@@ -233,6 +256,104 @@ func (h *ChatController) DeleteChat(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "chat deleted"})
 }
 
+func (h *ChatController) ListMessages(c *gin.Context) {
+	user, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	chatID, err := parseUintParam(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid chat id"})
+		return
+	}
+
+	messages, err := h.svc.ListMessages(c.Request.Context(), user.ID, chatID)
+	if err != nil {
+		if errors.Is(err, services.ErrChatNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list messages"})
+		return
+	}
+
+	out := make([]dto.ChatMessageResponse, 0, len(messages))
+	for i := range messages {
+		out = append(out, toMessageResponse(&messages[i]))
+	}
+
+	c.JSON(http.StatusOK, dto.ChatMessageListResponse{Messages: out})
+}
+
+func (h *ChatController) StreamMessage(c *gin.Context) {
+	user, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	chatID, err := parseUintParam(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid chat id"})
+		return
+	}
+
+	var req dto.SendMessageRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if _, err := h.svc.GetChat(c.Request.Context(), user.ID, chatID); err != nil {
+		if errors.Is(err, services.ErrChatNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load chat"})
+		return
+	}
+
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("X-Accel-Buffering", "no")
+	c.Status(http.StatusOK)
+
+	flusher, ok := c.Writer.(http.Flusher)
+	if ok {
+		flusher.Flush()
+	}
+
+	writeSSE := func(event string, payload any) error {
+		b, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		if _, err := fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", event, b); err != nil {
+			return err
+		}
+		if flusher != nil {
+			flusher.Flush()
+		}
+		return nil
+	}
+
+	userMsg, assistantMsg, err := h.svc.StreamMessage(c.Request.Context(), user.ID, chatID, req.ParentID, req.Content, func(delta string) error {
+		return writeSSE("delta", gin.H{"delta": delta})
+	})
+	if err != nil {
+		_ = writeSSE("error", gin.H{"error": err.Error()})
+		return
+	}
+
+	_ = writeSSE("done", gin.H{
+		"user_message":      toMessageResponse(userMsg),
+		"assistant_message": toMessageResponse(assistantMsg),
+	})
+}
+
 func toPersonaResponse(p *models.Persona) dto.PersonaResponse {
 	return dto.PersonaResponse{
 		ID:          p.ID,
@@ -253,6 +374,17 @@ func toChatResponse(chat *models.Chat) dto.ChatResponse {
 		Persona:          toPersonaResponse(&chat.Persona),
 		CreatedAt:        chat.CreatedAt,
 		UpdatedAt:        chat.UpdatedAt,
+	}
+}
+
+func toMessageResponse(m *models.Message) dto.ChatMessageResponse {
+	return dto.ChatMessageResponse{
+		ID:        m.ID,
+		ChatID:    m.ChatID,
+		ParentID:  m.ParentID,
+		Role:      m.Role,
+		Content:   m.Content,
+		CreatedAt: m.CreatedAt,
 	}
 }
 

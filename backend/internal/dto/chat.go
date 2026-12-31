@@ -40,6 +40,26 @@ type DeleteChatRequest struct {
 	CSRFHeader
 }
 
+type SendMessageRequest struct {
+	ChatIDParam
+	CSRFHeader
+	ParentID *uint  `json:"parent_id,omitempty"`
+	Content  string `json:"content" binding:"required,min=1,max=4000"`
+}
+
+type ChatMessageResponse struct {
+	ID        uint      `json:"id"`
+	ChatID    uint      `json:"chat_id"`
+	ParentID  *uint     `json:"parent_id"`
+	Role      string    `json:"role"`
+	Content   string    `json:"content"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type ChatMessageListResponse struct {
+	Messages []ChatMessageResponse `json:"messages"`
+}
+
 type ChatResponse struct {
 	ID               uint            `json:"id"`
 	Title            string          `json:"title"`

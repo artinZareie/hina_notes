@@ -15,6 +15,7 @@ var allModels = []any{
 	&models.TermsOfService{},
 	&models.Persona{},
 	&models.Chat{},
+	&models.Message{},
 }
 
 func AutoMigrate(db *gorm.DB) error {

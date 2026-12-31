@@ -8,6 +8,7 @@ import (
 
 	"github.com/artinZareie/hina_notes/backend/internal/config"
 	"github.com/artinZareie/hina_notes/backend/internal/controllers"
+	"github.com/artinZareie/hina_notes/backend/internal/llm"
 	"github.com/artinZareie/hina_notes/backend/internal/mail"
 	"github.com/artinZareie/hina_notes/backend/internal/middlewares"
 	"github.com/artinZareie/hina_notes/backend/internal/repositories"
@@ -61,7 +62,8 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 			userCtrl := controllers.NewUserController(userSvc, mailer, cfg)
 			userCtrl.RegisterRoutes(v1, authMW)
 
-			chatSvc := services.NewChatService(chatRepo)
+			openaiClient := llm.NewOpenAIClient("", "", "")
+			chatSvc := services.NewChatService(chatRepo, openaiClient)
 			chatCtrl := controllers.NewChatController(chatSvc, cfg)
 			chatCtrl.RegisterRoutes(v1, authMW)
 		}
