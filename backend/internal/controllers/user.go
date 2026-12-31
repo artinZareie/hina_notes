@@ -583,12 +583,21 @@ func (h *UserController) Disable2FA(c *gin.Context) {
 		return
 	}
 
-	if err := h.svc.DisableTOTP(c.Request.Context(), user.ID); err != nil {
-		if errors.Is(err, services.ErrTOTPNotEnabled) {
+	var req dto.TOTPDisableRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.svc.DisableTOTP(c.Request.Context(), user.ID, req.Password, req.Code); err != nil {
+		switch {
+		case errors.Is(err, services.ErrTOTPNotEnabled):
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
+		case errors.Is(err, services.ErrInvalidCredentials), errors.Is(err, services.ErrInvalidTOTPCode):
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to disable 2fa"})
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to disable 2fa"})
 		return
 	}
 

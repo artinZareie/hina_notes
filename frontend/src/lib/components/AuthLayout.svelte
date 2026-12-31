@@ -18,17 +18,10 @@
   <header class="h-14 px-6 flex items-center justify-between shrink-0">
     <button
       type="button"
-      onclick={() => router.navigate('/chat')}
+      onclick={() => router.navigate('/')}
       class="text-[15px] font-medium tracking-tight text-[#e8eaed] bg-transparent border-0 cursor-pointer"
     >
       Hina Notes
-    </button>
-    <button
-      type="button"
-      onclick={() => router.navigate('/views')}
-      class="btn btn-xs btn-ghost rounded-full px-3 h-8 text-xs text-[#9aa0a6] hover:text-[#e8eaed]"
-    >
-      All views
     </button>
   </header>
 

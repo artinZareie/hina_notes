@@ -8,7 +8,6 @@ import ConsentPage from './pages/ConsentPage.svelte'
 import OnboardingPage from './pages/OnboardingPage.svelte'
 import ChatPage from './pages/ChatPage.svelte'
 import AccountPage from './pages/AccountPage.svelte'
-import ViewsPage from './pages/ViewsPage.svelte'
 
 let authInitPromise: Promise<void> | null = null
 
@@ -136,10 +135,6 @@ export const { p, navigate, isActive, preload, route } = createRouter({
   },
   '/account': {
     '/': AccountPage,
-    hooks: protectedAppHooks,
-  },
-  '/views': {
-    '/': ViewsPage,
     hooks: protectedAppHooks,
   },
   '/': {

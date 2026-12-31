@@ -17,3 +17,8 @@ type TOTPEnableResponse struct {
 type TOTPVerifyRequest struct {
 	Code string `json:"code" binding:"required"`
 }
+
+type TOTPDisableRequest struct {
+	Password string `json:"password" binding:"required"`
+	Code     string `json:"code" binding:"required"`
+}

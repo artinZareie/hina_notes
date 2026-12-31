@@ -204,13 +204,19 @@ func (s *UserService) VerifyTOTPOrRecovery(ctx context.Context, userID uint, cod
 	return ErrInvalidTOTPCode
 }
 
-func (s *UserService) DisableTOTP(ctx context.Context, userID uint) error {
+func (s *UserService) DisableTOTP(ctx context.Context, userID uint, password, code string) error {
 	user, err := s.GetByID(ctx, userID)
 	if err != nil {
 		return err
 	}
 	if !user.TOTPEnabled {
 		return ErrTOTPNotEnabled
+	}
+	if !user.CheckPassword(password) {
+		return ErrInvalidCredentials
+	}
+	if err := s.VerifyTOTPOrRecovery(ctx, user.ID, code); err != nil {
+		return err
 	}
 
 	return s.users.DisableTOTP(ctx, user.ID)

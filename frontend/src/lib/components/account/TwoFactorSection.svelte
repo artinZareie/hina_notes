@@ -12,6 +12,12 @@
   let message = $state('')
   let error = $state('')
 
+  let disableOpen = $state(false)
+  let disablePassword = $state('')
+  let disableCode = $state('')
+  let disableBusy = $state(false)
+  let disableError = $state('')
+
   let stepUpCode = $state('')
   let stepUpBusy = $state(false)
   let stepUpMessage = $state('')
@@ -55,21 +61,26 @@
     }
   }
 
-  async function handleDisable() {
+  async function handleDisable(event: SubmitEvent) {
+    event.preventDefault()
     message = ''
     error = ''
-    busy = true
+    disableError = ''
+    disableBusy = true
     try {
-      const res = await authApi.disable2FA()
+      const res = await authApi.disable2FA(disablePassword, disableCode.trim())
+      disablePassword = ''
+      disableCode = ''
+      disableOpen = false
       totpSecret = ''
       totpQrDataUrl = ''
       recoveryCodes = []
       message = res.message || 'Two-factor authentication disabled'
       await auth.refresh()
     } catch (err) {
-      error = err instanceof ApiError ? err.message : 'Failed to disable 2FA'
+      disableError = err instanceof ApiError ? err.message : 'Failed to disable 2FA'
     } finally {
-      busy = false
+      disableBusy = false
     }
   }
 
@@ -113,11 +124,14 @@
       {:else}
         <button
           type="button"
-          onclick={handleDisable}
-          disabled={busy}
+          onclick={() => {
+            disableOpen = !disableOpen
+            disableError = ''
+          }}
+          disabled={disableBusy}
           class="btn btn-xs btn-danger-subtle rounded-full h-8 px-3.5 text-xs font-medium"
         >
-          {busy ? 'Disabling...' : 'Disable 2FA'}
+          {disableOpen ? 'Cancel' : 'Disable 2FA'}
         </button>
       {/if}
     </div>
@@ -128,6 +142,61 @@
   {/if}
   {#if error}
     <p class="text-xs text-[#f28b82]">{error}</p>
+  {/if}
+
+  {#if auth.user?.totp_enabled && disableOpen}
+    <form onsubmit={handleDisable} class="glass-sheet rounded-2xl p-4 space-y-3 border border-[#f28b82]/20">
+      <div>
+        <p class="text-xs font-medium text-[#f28b82]">Confirm disabling 2FA</p>
+        <p class="text-[11px] text-[#9aa0a6] mt-0.5">
+          Enter your current password and a valid 6-digit authenticator or recovery code.
+        </p>
+      </div>
+      {#if disableError}
+        <p class="text-xs text-[#f28b82]">{disableError}</p>
+      {/if}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input
+          type="password"
+          bind:value={disablePassword}
+          placeholder="Current password"
+          autocomplete="current-password"
+          required
+          disabled={disableBusy}
+          class="input field-input h-10 rounded-xl px-3.5 text-sm"
+        />
+        <input
+          type="text"
+          bind:value={disableCode}
+          placeholder="6-digit code or recovery code"
+          required
+          disabled={disableBusy}
+          class="input field-input h-10 rounded-xl px-3.5 text-sm font-mono tracking-widest"
+        />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          onclick={() => {
+            disableOpen = false
+            disablePassword = ''
+            disableCode = ''
+            disableError = ''
+          }}
+          disabled={disableBusy}
+          class="btn btn-sm btn-ghost h-9 px-4 rounded-full text-xs text-[#9aa0a6]"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={disableBusy}
+          class="btn btn-sm btn-danger-subtle h-9 px-5 rounded-full text-xs font-medium"
+        >
+          {disableBusy ? 'Disabling...' : 'Confirm disable'}
+        </button>
+      </div>
+    </form>
   {/if}
 
   {#if auth.user?.totp_enabled}

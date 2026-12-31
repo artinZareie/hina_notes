@@ -94,7 +94,7 @@ export const authApi = {
     clearCsrfToken()
     return res
   },
-  disable2FA() {
-    return request<MessageResult>('POST', '/api/v1/users/auth/2fa/disable')
+  disable2FA(password: string, code: string) {
+    return request<MessageResult>('POST', '/api/v1/users/auth/2fa/disable', { password, code })
   },
 }
