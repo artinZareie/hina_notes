@@ -1,4 +1,5 @@
-import { api, type LearnerProfile, type TermsInfo, type User } from '../api'
+import { authApi, type User } from '../api/auth'
+import { profileApi, type LearnerProfile, type TermsInfo } from '../api/profile'
 
 let user = $state<User | null>(null)
 let terms = $state<TermsInfo | null>(null)
@@ -56,7 +57,7 @@ export const auth = {
       return null
     }
     try {
-      const res = await api.getLearnerProfile()
+      const res = await profileApi.getLearnerProfile()
       profile = res.profile
       profileChecked = true
       return res.profile
@@ -69,7 +70,7 @@ export const auth = {
   async init() {
     loading = true
     try {
-      const [meRes, termsRes] = await Promise.allSettled([api.me(), api.getTerms()])
+      const [meRes, termsRes] = await Promise.allSettled([authApi.me(), profileApi.getTerms()])
       user = meRes.status === 'fulfilled' ? meRes.value.user : null
       terms = termsRes.status === 'fulfilled' ? termsRes.value : null
       if (user && !computeNeedsConsent(user, terms)) {
@@ -84,7 +85,7 @@ export const auth = {
   },
   async refresh() {
     try {
-      const res = await api.me()
+      const res = await authApi.me()
       user = res.user
       if (!computeNeedsConsent(user, terms)) {
         await this.loadProfile()
@@ -99,7 +100,7 @@ export const auth = {
   },
   async loadTerms() {
     try {
-      terms = await api.getTerms()
+      terms = await profileApi.getTerms()
       return terms
     } catch {
       return null
@@ -107,7 +108,7 @@ export const auth = {
   },
   async logout() {
     try {
-      await api.logout()
+      await authApi.logout()
     } finally {
       user = null
       profile = null

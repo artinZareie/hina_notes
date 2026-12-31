@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import AuthLayout from '../components/AuthLayout.svelte'
-  import { api, ApiError } from '../api'
+  import { authApi } from '../api/auth'
+  import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
@@ -18,7 +19,7 @@
     checking = true
     errorMessage = ''
     try {
-      const res = await api.verifyEmail(queryToken.trim())
+      const res = await authApi.verifyEmail(queryToken.trim())
       if (res.user) {
         auth.setUser(res.user)
       }
@@ -52,7 +53,7 @@
     successMessage = ''
     resending = true
     try {
-      const res = await api.resendVerificationEmail()
+      const res = await authApi.resendVerificationEmail()
       successMessage = res.message || 'Verification email sent'
     } catch (err) {
       errorMessage = err instanceof ApiError ? err.message : 'Unable to resend verification email'

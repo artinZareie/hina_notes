@@ -10,6 +10,7 @@ import (
 	"github.com/artinZareie/hina_notes/backend/internal/controllers"
 	"github.com/artinZareie/hina_notes/backend/internal/mail"
 	"github.com/artinZareie/hina_notes/backend/internal/middlewares"
+	"github.com/artinZareie/hina_notes/backend/internal/repositories"
 	"github.com/artinZareie/hina_notes/backend/internal/services"
 
 	csrf "github.com/utrack/gin-csrf"
@@ -42,7 +43,11 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 		})
 
 		{
-			userSvc, err := services.NewUserService(db, cfg.TOTPEncryptionKey)
+			userRepo := repositories.NewUserRepository(db)
+			profileRepo := repositories.NewProfileRepository(db)
+			chatRepo := repositories.NewChatRepository(db)
+
+			userSvc, err := services.NewUserService(userRepo, profileRepo, cfg.TOTPEncryptionKey)
 			if err != nil {
 				return nil, fmt.Errorf("invalid totp key: %w", err)
 			}
@@ -56,7 +61,7 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 			userCtrl := controllers.NewUserController(userSvc, mailer, cfg)
 			userCtrl.RegisterRoutes(v1, authMW)
 
-			chatSvc := services.NewChatService(db)
+			chatSvc := services.NewChatService(chatRepo)
 			chatCtrl := controllers.NewChatController(chatSvc, cfg)
 			chatCtrl.RegisterRoutes(v1, authMW)
 		}

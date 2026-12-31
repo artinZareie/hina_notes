@@ -1,6 +1,7 @@
 <script lang="ts">
   import AuthLayout from '../components/AuthLayout.svelte'
-  import { api, ApiError } from '../api'
+  import { authApi } from '../api/auth'
+  import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
@@ -15,7 +16,7 @@
     errorMessage = ''
     submitting = true
     try {
-      const res = await api.register(name.trim(), email.trim(), password)
+      const res = await authApi.register(name.trim(), email.trim(), password)
       auth.setUser(res.user)
       router.navigate('/verify-email')
     } catch (err) {

@@ -18,15 +18,14 @@ var (
 )
 
 func (s *UserService) GetTermsByVersion(ctx context.Context, version string) (*models.TermsOfService, error) {
-	var terms models.TermsOfService
-	err := s.db.WithContext(ctx).Where("version = ?", strings.TrimSpace(version)).First(&terms).Error
+	terms, err := s.profiles.FindTermsByVersion(ctx, strings.TrimSpace(version))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrTermsNotFound
 		}
 		return nil, err
 	}
-	return &terms, nil
+	return terms, nil
 }
 
 func (s *UserService) AcceptConsent(ctx context.Context, userID uint, version, requiredVersion string) (*models.User, error) {
@@ -35,14 +34,7 @@ func (s *UserService) AcceptConsent(ctx context.Context, userID uint, version, r
 		return nil, ErrInvalidTermsVersion
 	}
 
-	now := time.Now().UTC()
-	if err := s.db.WithContext(ctx).
-		Model(&models.User{}).
-		Where("id = ?", userID).
-		Updates(map[string]any{
-			"terms_accepted_at": &now,
-			"terms_version":     trimmed,
-		}).Error; err != nil {
+	if err := s.users.UpdateConsent(ctx, userID, trimmed, time.Now().UTC()); err != nil {
 		return nil, err
 	}
 
@@ -50,15 +42,14 @@ func (s *UserService) AcceptConsent(ctx context.Context, userID uint, version, r
 }
 
 func (s *UserService) GetLearnerProfile(ctx context.Context, userID uint) (*models.LearnerProfile, error) {
-	var profile models.LearnerProfile
-	err := s.db.WithContext(ctx).Where("user_id = ?", userID).First(&profile).Error
+	profile, err := s.profiles.FindLearnerProfileByUserID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrProfileNotFound
 		}
 		return nil, err
 	}
-	return &profile, nil
+	return profile, nil
 }
 
 func (s *UserService) UpsertLearnerProfile(ctx context.Context, userID uint, req dto.UpsertLearnerProfileRequest) (*models.LearnerProfile, error) {
@@ -68,10 +59,9 @@ func (s *UserService) UpsertLearnerProfile(ctx context.Context, userID uint, req
 	role := strings.TrimSpace(req.Role)
 	background := strings.TrimSpace(req.Background)
 
-	var profile models.LearnerProfile
-	err := s.db.WithContext(ctx).Where("user_id = ?", userID).First(&profile).Error
+	profile, err := s.profiles.FindLearnerProfileByUserID(ctx, userID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		profile = models.LearnerProfile{
+		created := &models.LearnerProfile{
 			UserID:        userID,
 			LearningLevel: level,
 			Goals:         goals,
@@ -79,10 +69,10 @@ func (s *UserService) UpsertLearnerProfile(ctx context.Context, userID uint, req
 			Role:          role,
 			Background:    background,
 		}
-		if err := s.db.WithContext(ctx).Create(&profile).Error; err != nil {
+		if err := s.profiles.CreateLearnerProfile(ctx, created); err != nil {
 			return nil, err
 		}
-		return &profile, nil
+		return created, nil
 	}
 	if err != nil {
 		return nil, err
@@ -94,9 +84,9 @@ func (s *UserService) UpsertLearnerProfile(ctx context.Context, userID uint, req
 	profile.Role = role
 	profile.Background = background
 
-	if err := s.db.WithContext(ctx).Save(&profile).Error; err != nil {
+	if err := s.profiles.SaveLearnerProfile(ctx, profile); err != nil {
 		return nil, err
 	}
 
-	return &profile, nil
+	return profile, nil
 }

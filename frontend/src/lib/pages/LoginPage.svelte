@@ -1,6 +1,7 @@
 <script lang="ts">
   import AuthLayout from '../components/AuthLayout.svelte'
-  import { api, ApiError } from '../api'
+  import { authApi } from '../api/auth'
+  import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
@@ -14,7 +15,7 @@
     errorMessage = ''
     submitting = true
     try {
-      const res = await api.login(email.trim(), password)
+      const res = await authApi.login(email.trim(), password)
       if (res.requires_2fa) {
         auth.setPending2FA(true)
         router.navigate('/verify-2fa')

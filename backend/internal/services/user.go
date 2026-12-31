@@ -8,6 +8,7 @@ import (
 
 	"github.com/artinZareie/hina_notes/backend/internal/dto"
 	"github.com/artinZareie/hina_notes/backend/internal/models"
+	"github.com/artinZareie/hina_notes/backend/internal/repositories"
 
 	"github.com/pquerna/otp/totp"
 	"golang.org/x/crypto/bcrypt"
@@ -30,33 +31,27 @@ var (
 var ErrSamePassword = errors.New("new password must be different from current password")
 
 type UserService struct {
-	db     *gorm.DB
-	aesKey []byte
+	users    *repositories.UserRepository
+	profiles *repositories.ProfileRepository
+	aesKey   []byte
 }
 
-func NewUserService(db *gorm.DB, totpKey string) (*UserService, error) {
+func NewUserService(users *repositories.UserRepository, profiles *repositories.ProfileRepository, totpKey string) (*UserService, error) {
 	key, err := ParseAES256Key(totpKey)
 	if err != nil {
 		return nil, err
 	}
-	return &UserService{db: db, aesKey: key}, nil
-}
-
-func (s *UserService) SayHello(_ context.Context) (string, error) {
-	return "welcome!", nil
+	return &UserService{users: users, profiles: profiles, aesKey: key}, nil
 }
 
 func (s *UserService) Register(ctx context.Context, req dto.RegisterRequest) (*models.User, error) {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	name := strings.TrimSpace(req.Name)
 
-	var existing models.User
-
-	err := s.db.WithContext(ctx).Where("email = ?", email).First(&existing).Error
+	_, err := s.users.FindByEmail(ctx, email)
 	if err == nil {
 		return nil, ErrEmailTaken
 	}
-
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
@@ -70,7 +65,7 @@ func (s *UserService) Register(ctx context.Context, req dto.RegisterRequest) (*m
 		return nil, err
 	}
 
-	if err := s.db.WithContext(ctx).Create(user).Error; err != nil {
+	if err := s.users.Create(ctx, user); err != nil {
 		return nil, err
 	}
 
@@ -80,8 +75,7 @@ func (s *UserService) Register(ctx context.Context, req dto.RegisterRequest) (*m
 func (s *UserService) Login(ctx context.Context, req dto.LoginRequest) (*models.User, error) {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 
-	var user models.User
-	err := s.db.WithContext(ctx).Where("email = ?", email).First(&user).Error
+	user, err := s.users.FindByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrInvalidCredentials
@@ -93,19 +87,18 @@ func (s *UserService) Login(ctx context.Context, req dto.LoginRequest) (*models.
 		return nil, ErrInvalidCredentials
 	}
 
-	return &user, nil
+	return user, nil
 }
 
 func (s *UserService) GetByID(ctx context.Context, id uint) (*models.User, error) {
-	var user models.User
-	err := s.db.WithContext(ctx).First(&user, id).Error
+	user, err := s.users.FindByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrUserNotFound
 		}
 		return nil, err
 	}
-	return &user, nil
+	return user, nil
 }
 
 func (s *UserService) SetupTOTP(ctx context.Context, userID uint) (secret string, otpauthURL string, err error) {
@@ -155,32 +148,7 @@ func (s *UserService) EnableTOTP(ctx context.Context, userID uint, pendingSecret
 		return nil, err
 	}
 
-	now := time.Now().UTC()
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("user_id = ?", user.ID).Delete(&models.UserBackupCode{}).Error; err != nil {
-			return err
-		}
-
-		backupRows := make([]models.UserBackupCode, 0, len(hashedCodes))
-		for _, h := range hashedCodes {
-			backupRows = append(backupRows, models.UserBackupCode{
-				UserID:   user.ID,
-				CodeHash: h,
-			})
-		}
-		if err := tx.Create(&backupRows).Error; err != nil {
-			return err
-		}
-
-		return tx.Model(&models.User{}).
-			Where("id = ?", user.ID).
-			Updates(map[string]any{
-				"totp_enabled":          true,
-				"totp_secret_encrypted": encryptedSecret,
-				"totp_enabled_at":       &now,
-			}).Error
-	})
-	if err != nil {
+	if err := s.users.EnableTOTP(ctx, user.ID, encryptedSecret, hashedCodes, time.Now().UTC()); err != nil {
 		return nil, err
 	}
 
@@ -207,24 +175,18 @@ func (s *UserService) VerifyTOTPOrRecovery(ctx context.Context, userID uint, cod
 	}
 
 	normalized := NormalizeRecoveryCode(trimmed)
-	var codes []models.UserBackupCode
-	if err := s.db.WithContext(ctx).
-		Where("user_id = ? AND used_at IS NULL", user.ID).
-		Find(&codes).Error; err != nil {
+	codes, err := s.users.FindUnusedBackupCodes(ctx, user.ID)
+	if err != nil {
 		return err
 	}
 
 	for _, c := range codes {
 		if bcrypt.CompareHashAndPassword([]byte(c.CodeHash), []byte(normalized)) == nil {
-			now := time.Now().UTC()
-			res := s.db.WithContext(ctx).
-				Model(&models.UserBackupCode{}).
-				Where("id = ? AND user_id = ? AND used_at IS NULL", c.ID, user.ID).
-				Update("used_at", &now)
-			if res.Error != nil {
-				return res.Error
+			rows, err := s.users.MarkBackupCodeUsed(ctx, c.ID, user.ID, time.Now().UTC())
+			if err != nil {
+				return err
 			}
-			if res.RowsAffected == 1 {
+			if rows == 1 {
 				return nil
 			}
 		}
@@ -242,44 +204,11 @@ func (s *UserService) DisableTOTP(ctx context.Context, userID uint) error {
 		return ErrTOTPNotEnabled
 	}
 
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("user_id = ?", user.ID).Delete(&models.UserBackupCode{}).Error; err != nil {
-			return err
-		}
-		return tx.Model(&models.User{}).
-			Where("id = ?", user.ID).
-			Updates(map[string]any{
-				"totp_enabled":          false,
-				"totp_secret_encrypted": "",
-				"totp_enabled_at":       nil,
-			}).Error
-	})
+	return s.users.DisableTOTP(ctx, user.ID)
 }
 
 func (s *UserService) DeleteUser(ctx context.Context, userID uint) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.UserBackupCode{}).Error; err != nil {
-			return err
-		}
-
-		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.EmailVerificationToken{}).Error; err != nil {
-			return err
-		}
-
-		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.LearnerProfile{}).Error; err != nil {
-			return err
-		}
-
-		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.Chat{}).Error; err != nil {
-			return err
-		}
-
-		if err := tx.Delete(&models.User{}, userID).Error; err != nil {
-			return err
-		}
-
-		return nil
-	})
+	return s.users.DeleteCascade(ctx, userID)
 }
 
 func (s *UserService) UpdateName(ctx context.Context, userID uint, name string) (*models.User, error) {
@@ -288,10 +217,7 @@ func (s *UserService) UpdateName(ctx context.Context, userID uint, name string) 
 		return nil, errors.New("name cannot be empty")
 	}
 
-	if err := s.db.WithContext(ctx).
-		Model(&models.User{}).
-		Where("id = ?", userID).
-		Update("name", trimmed).Error; err != nil {
+	if err := s.users.UpdateName(ctx, userID, trimmed); err != nil {
 		return nil, err
 	}
 
@@ -316,8 +242,5 @@ func (s *UserService) ChangePassword(ctx context.Context, userID uint, currentPa
 		return err
 	}
 
-	return s.db.WithContext(ctx).
-		Model(&models.User{}).
-		Where("id = ?", user.ID).
-		Update("password", user.Password).Error
+	return s.users.UpdatePassword(ctx, user.ID, user.Password)
 }

@@ -2,33 +2,12 @@
   import { onMount } from 'svelte'
   import Sidebar from '../components/Sidebar.svelte'
   import Header from '../components/Header.svelte'
-  import ChatComposer from '../components/ChatComposer.svelte'
-  import { api, ApiError, type Chat, type Persona } from '../api'
+  import NewChatStudio from '../components/chat/NewChatStudio.svelte'
+  import ChatThreadView from '../components/chat/ChatThreadView.svelte'
+  import { chatApi, type Chat, type Persona } from '../api/chat'
+  import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
-
-  const stylePresets = [
-    {
-      label: 'Simple',
-      prompt: 'Explain in plain, everyday language with zero unnecessary jargon.',
-    },
-    {
-      label: 'Analogy',
-      prompt: 'Explain using a vivid, memorable analogy from the real world.',
-    },
-    {
-      label: 'Story',
-      prompt: 'Turn the concept into a short narrative with characters and tension.',
-    },
-    {
-      label: 'Step-by-step',
-      prompt: 'Break it down into clear, numbered steps building from first principles.',
-    },
-    {
-      label: 'Expert',
-      prompt: 'Give a rigorous, technical explanation covering trade-offs and edge cases.',
-    },
-  ]
 
   let sidebarOpen = $state(true)
   let loading = $state(true)
@@ -37,19 +16,9 @@
   let personas = $state<Persona[]>([])
   let chats = $state<Chat[]>([])
   let activeChatId = $state<number | null>(null)
-
-  let topic = $state('')
-  let title = $state('')
-  let selectedPersonaId = $state<number | null>(null)
-  let explanationStyle = $state(stylePresets[0].prompt)
-  let creating = $state(false)
-  let createError = $state('')
-
   let deletingId = $state<number | null>(null)
-  let draft = $state('')
 
   let activeChat = $derived(chats.find((c) => c.id === activeChatId) ?? null)
-  let selectedPersona = $derived(personas.find((p) => p.id === selectedPersonaId) ?? null)
 
   let initials = $derived.by(() => {
     const name = auth.user?.name?.trim()
@@ -65,12 +34,9 @@
     loading = true
     loadError = ''
     try {
-      const [personasRes, chatsRes] = await Promise.all([api.listPersonas(), api.listChats()])
+      const [personasRes, chatsRes] = await Promise.all([chatApi.listPersonas(), chatApi.listChats()])
       personas = personasRes.personas
       chats = chatsRes.chats
-      if (personas.length > 0 && selectedPersonaId === null) {
-        selectedPersonaId = personas[0].id
-      }
       if (chats.length > 0) {
         activeChatId = chats[0].id
       }
@@ -81,42 +47,16 @@
     }
   })
 
-  function startNewChat() {
-    activeChatId = null
-    createError = ''
-  }
-
-  async function handleCreateChat(event: SubmitEvent) {
-    event.preventDefault()
-    if (!selectedPersonaId) {
-      createError = 'Please select a persona'
-      return
-    }
-    createError = ''
-    creating = true
-    try {
-      const res = await api.createChat({
-        title: title.trim() || undefined,
-        topic: topic.trim(),
-        persona_id: selectedPersonaId,
-        explanation_style: explanationStyle.trim(),
-      })
-      chats = [res.chat, ...chats]
-      activeChatId = res.chat.id
-      topic = ''
-      title = ''
-    } catch (err) {
-      createError = err instanceof ApiError ? err.message : 'Unable to create chat'
-    } finally {
-      creating = false
-    }
+  function handleCreated(chat: Chat) {
+    chats = [chat, ...chats]
+    activeChatId = chat.id
   }
 
   async function handleDeleteChat(id: number, event?: MouseEvent) {
     event?.stopPropagation()
     deletingId = id
     try {
-      await api.deleteChat(id)
+      await chatApi.deleteChat(id)
       chats = chats.filter((c) => c.id !== id)
       if (activeChatId === id) {
         activeChatId = chats.length > 0 ? chats[0].id : null
@@ -139,7 +79,7 @@
     <div class="px-2.5 pb-3 space-y-0.5 shrink-0">
       <button
         type="button"
-        onclick={startNewChat}
+        onclick={() => (activeChatId = null)}
         class={`w-full flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium border-0 cursor-pointer text-left ${
           activeChatId === null ? 'nav-item-active' : 'nav-item bg-transparent'
         }`}
@@ -271,163 +211,9 @@
     {/if}
 
     {#if activeChat}
-      <section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 pt-6 pb-36">
-        <div class="max-w-3xl mx-auto space-y-8">
-          <div class="glass-sheet rounded-2xl p-5 flex items-start gap-4">
-            <div class="w-14 h-14 rounded-2xl overflow-hidden shrink-0">
-              {@html activeChat.persona.avatar_svg}
-            </div>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-medium text-[#e8eaed]">{activeChat.persona.name}</h2>
-                <span class="text-xs text-[#a8c7fa]">{activeChat.persona.tagline}</span>
-              </div>
-              <p class="text-xs text-[#9aa0a6] leading-relaxed">
-                Style: <span class="text-[#d2d6dc]">{activeChat.explanation_style}</span>
-              </p>
-            </div>
-          </div>
-
-          <div class="flex justify-end">
-            <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[82%] text-[15px] leading-relaxed">
-              {activeChat.topic}
-            </div>
-          </div>
-
-          <article class="space-y-3 text-[15px] leading-[1.7] text-[#d2d6dc]">
-            <p>
-              Chat saved with <strong class="font-medium text-[#e8eaed]">{activeChat.persona.name}</strong>.
-              Message turns and live streaming will appear here once the messaging endpoint is connected.
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <ChatComposer bind:value={draft} placeholder={`Reply to ${activeChat.persona.name}...`} />
+      <ChatThreadView chat={activeChat} />
     {:else}
-      <section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 py-8">
-        <div class="max-w-3xl mx-auto space-y-8 pb-12">
-          <div>
-            <h1 class="text-2xl md:text-3xl font-medium tracking-tight text-[#e8eaed]">
-              What's on your mind?
-            </h1>
-            <p class="mt-2 text-sm text-[#9aa0a6]">
-              Set your anchor question, pick a persona from the catalog, and define how you want it explained.
-            </p>
-          </div>
-
-          <form onsubmit={handleCreateChat} class="space-y-7">
-            {#if createError}
-              <div class="rounded-xl px-4 py-2.5 text-xs bg-[#f28b82]/10 text-[#f28b82] border border-[#f28b82]/25">
-                {createError}
-              </div>
-            {/if}
-
-            <div class="space-y-4">
-              <label class="block">
-                <span class="block text-xs text-[#9aa0a6] mb-1.5">Anchor question or topic</span>
-                <textarea
-                  bind:value={topic}
-                  rows="3"
-                  required
-                  disabled={creating}
-                  placeholder="e.g. How does Raft consensus prevent split-brain during network partitions?"
-                  class="textarea field-input w-full rounded-2xl px-4 py-3 text-sm leading-relaxed"
-                ></textarea>
-              </label>
-
-              <label class="block">
-                <span class="block text-xs text-[#9aa0a6] mb-1.5">Chat title (optional)</span>
-                <input
-                  type="text"
-                  bind:value={title}
-                  disabled={creating}
-                  placeholder="Auto-generated from your topic if left blank"
-                  class="input field-input w-full h-11 rounded-xl px-4 text-sm"
-                />
-              </label>
-            </div>
-
-            <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-[#9aa0a6]">Choose a persona</span>
-                {#if selectedPersona}
-                  <span class="text-xs text-[#a8c7fa]">{selectedPersona.name}</span>
-                {/if}
-              </div>
-
-              {#if loading}
-                <p class="text-xs text-[#9aa0a6]">Loading persona catalog...</p>
-              {:else}
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {#each personas as persona (persona.id)}
-                    <button
-                      type="button"
-                      onclick={() => (selectedPersonaId = persona.id)}
-                      disabled={creating}
-                      class={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col gap-3 ${
-                        selectedPersonaId === persona.id
-                          ? 'bg-[#4c8df6]/15 border-[#a8c7fa]/50'
-                          : 'glass-sheet border-white/[0.07] hover:border-white/[0.16]'
-                      }`}
-                    >
-                      <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">
-                          {@html persona.avatar_svg}
-                        </div>
-                        <div class="min-w-0">
-                          <p class="text-sm font-medium text-[#e8eaed] truncate">{persona.name}</p>
-                          <p class="text-[11px] text-[#a8c7fa] truncate">{persona.tagline}</p>
-                        </div>
-                      </div>
-                      <p class="text-xs text-[#9aa0a6] leading-relaxed">{persona.description}</p>
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-            </div>
-
-            <div class="space-y-3">
-              <span class="block text-xs font-medium text-[#9aa0a6]">Explanation style</span>
-              <div class="flex flex-wrap gap-2">
-                {#each stylePresets as preset (preset.label)}
-                  <button
-                    type="button"
-                    onclick={() => (explanationStyle = preset.prompt)}
-                    disabled={creating}
-                    class={`px-3.5 py-1.5 rounded-full text-xs border transition-colors cursor-pointer ${
-                      explanationStyle === preset.prompt
-                        ? 'bg-[#4c8df6]/20 border-[#a8c7fa]/50 text-[#a8c7fa]'
-                        : 'bg-white/[0.04] border-white/[0.08] text-[#d2d6dc] hover:bg-white/[0.08]'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                {/each}
-              </div>
-
-              <textarea
-                bind:value={explanationStyle}
-                rows="2"
-                required
-                disabled={creating}
-                placeholder="Describe how you want this explained..."
-                class="textarea field-input w-full rounded-2xl px-4 py-3 text-sm"
-              ></textarea>
-            </div>
-
-            <div class="flex justify-end pt-1">
-              <button
-                type="submit"
-                disabled={creating || !topic.trim() || !selectedPersonaId || !explanationStyle.trim()}
-                class="btn btn-accent h-11 px-7 rounded-full text-sm font-medium"
-              >
-                {creating ? 'Creating chat...' : 'Start chat'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </section>
+      <NewChatStudio {personas} loadingPersonas={loading} onCreated={handleCreated} />
     {/if}
   </main>
 </div>

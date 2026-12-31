@@ -7,6 +7,7 @@ import (
 
 	"github.com/artinZareie/hina_notes/backend/internal/dto"
 	"github.com/artinZareie/hina_notes/backend/internal/models"
+	"github.com/artinZareie/hina_notes/backend/internal/repositories"
 	"gorm.io/gorm"
 )
 
@@ -16,24 +17,20 @@ var (
 )
 
 type ChatService struct {
-	db *gorm.DB
+	repo *repositories.ChatRepository
 }
 
-func NewChatService(db *gorm.DB) *ChatService {
-	return &ChatService{db: db}
+func NewChatService(repo *repositories.ChatRepository) *ChatService {
+	return &ChatService{repo: repo}
 }
 
 func (s *ChatService) ListPersonas(ctx context.Context) ([]models.Persona, error) {
-	var personas []models.Persona
-	if err := s.db.WithContext(ctx).Order("id ASC").Find(&personas).Error; err != nil {
-		return nil, err
-	}
-	return personas, nil
+	return s.repo.ListPersonas(ctx)
 }
 
 func (s *ChatService) CreateChat(ctx context.Context, userID uint, req dto.CreateChatRequest) (*models.Chat, error) {
-	var persona models.Persona
-	if err := s.db.WithContext(ctx).First(&persona, req.PersonaID).Error; err != nil {
+	persona, err := s.repo.FindPersonaByID(ctx, req.PersonaID)
+	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrPersonaNotFound
 		}
@@ -55,39 +52,27 @@ func (s *ChatService) CreateChat(ctx context.Context, userID uint, req dto.Creat
 		ExplanationStyle: style,
 	}
 
-	if err := s.db.WithContext(ctx).Create(chat).Error; err != nil {
+	if err := s.repo.CreateChat(ctx, chat); err != nil {
 		return nil, err
 	}
 
-	chat.Persona = persona
+	chat.Persona = *persona
 	return chat, nil
 }
 
 func (s *ChatService) ListChats(ctx context.Context, userID uint) ([]models.Chat, error) {
-	var chats []models.Chat
-	if err := s.db.WithContext(ctx).
-		Preload("Persona").
-		Where("user_id = ?", userID).
-		Order("updated_at DESC").
-		Find(&chats).Error; err != nil {
-		return nil, err
-	}
-	return chats, nil
+	return s.repo.ListChatsByUserID(ctx, userID)
 }
 
 func (s *ChatService) GetChat(ctx context.Context, userID, chatID uint) (*models.Chat, error) {
-	var chat models.Chat
-	err := s.db.WithContext(ctx).
-		Preload("Persona").
-		Where("id = ? AND user_id = ?", chatID, userID).
-		First(&chat).Error
+	chat, err := s.repo.FindChatByIDAndUserID(ctx, chatID, userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrChatNotFound
 		}
 		return nil, err
 	}
-	return &chat, nil
+	return chat, nil
 }
 
 func (s *ChatService) UpdateChat(ctx context.Context, userID, chatID uint, req dto.UpdateChatRequest) (*models.Chat, error) {
@@ -111,18 +96,18 @@ func (s *ChatService) UpdateChat(ctx context.Context, userID, chatID uint, req d
 	}
 
 	if req.PersonaID != nil {
-		var persona models.Persona
-		if err := s.db.WithContext(ctx).First(&persona, *req.PersonaID).Error; err != nil {
+		persona, err := s.repo.FindPersonaByID(ctx, *req.PersonaID)
+		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, ErrPersonaNotFound
 			}
 			return nil, err
 		}
 		chat.PersonaID = persona.ID
-		chat.Persona = persona
+		chat.Persona = *persona
 	}
 
-	if err := s.db.WithContext(ctx).Save(chat).Error; err != nil {
+	if err := s.repo.SaveChat(ctx, chat); err != nil {
 		return nil, err
 	}
 
@@ -130,11 +115,11 @@ func (s *ChatService) UpdateChat(ctx context.Context, userID, chatID uint, req d
 }
 
 func (s *ChatService) DeleteChat(ctx context.Context, userID, chatID uint) error {
-	res := s.db.WithContext(ctx).Where("id = ? AND user_id = ?", chatID, userID).Delete(&models.Chat{})
-	if res.Error != nil {
-		return res.Error
+	rows, err := s.repo.DeleteChatByIDAndUserID(ctx, chatID, userID)
+	if err != nil {
+		return err
 	}
-	if res.RowsAffected == 0 {
+	if rows == 0 {
 		return ErrChatNotFound
 	}
 	return nil

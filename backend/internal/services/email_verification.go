@@ -66,14 +66,7 @@ func (s *UserService) SendVerificationEmail(ctx context.Context, userID uint, ve
 		ExpiresAt: now.Add(verificationTokenTTL),
 	}
 
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("user_id = ? AND used_at IS NULL", user.ID).
-			Delete(&models.EmailVerificationToken{}).Error; err != nil {
-			return err
-		}
-		return tx.Create(record).Error
-	})
-	if err != nil {
+	if err := s.users.ReplaceVerificationToken(ctx, record); err != nil {
 		return err
 	}
 
@@ -95,42 +88,13 @@ func (s *UserService) VerifyEmail(ctx context.Context, rawToken string) (*models
 		return nil, ErrInvalidVerificationToken
 	}
 
-	tokenHash := hashVerificationToken(trimmed)
-	now := time.Now().UTC()
-
-	var verifiedUser models.User
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var tok models.EmailVerificationToken
-		err := tx.Where("token_hash = ? AND used_at IS NULL AND expires_at > ?", tokenHash, now).
-			First(&tok).Error
-		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return ErrInvalidVerificationToken
-			}
-			return err
-		}
-
-		res := tx.Model(&models.EmailVerificationToken{}).
-			Where("id = ? AND used_at IS NULL", tok.ID).
-			Update("used_at", &now)
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return ErrInvalidVerificationToken
-		}
-
-		if err := tx.Model(&models.User{}).
-			Where("id = ?", tok.UserID).
-			Update("email_verified_at", &now).Error; err != nil {
-			return err
-		}
-
-		return tx.First(&verifiedUser, tok.UserID).Error
-	})
+	user, err := s.users.ConsumeVerificationToken(ctx, hashVerificationToken(trimmed), time.Now().UTC())
 	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrInvalidVerificationToken
+		}
 		return nil, err
 	}
 
-	return &verifiedUser, nil
+	return user, nil
 }

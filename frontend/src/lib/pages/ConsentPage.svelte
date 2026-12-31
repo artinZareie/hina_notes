@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { api, ApiError } from '../api'
+  import { profileApi } from '../api/profile'
+  import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
@@ -20,7 +21,7 @@
     errorMessage = ''
     submitting = true
     try {
-      const res = await api.acceptConsent(auth.terms.version)
+      const res = await profileApi.acceptConsent(auth.terms.version)
       if (res.user) {
         auth.setUser(res.user)
       }

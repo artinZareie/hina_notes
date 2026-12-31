@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { api, ApiError } from '../api'
+  import { profileApi } from '../api/profile'
+  import { ApiError } from '../api/client'
   import { auth } from '../stores/auth.svelte'
   import { router } from '../router.svelte'
 
@@ -97,7 +98,7 @@
     errorMessage = ''
     submitting = true
     try {
-      const res = await api.upsertLearnerProfile({
+      const res = await profileApi.upsertLearnerProfile({
         learning_level: learningLevel,
         role: resolvedRole,
         goals: goals.trim(),
