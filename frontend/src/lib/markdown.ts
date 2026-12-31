@@ -37,9 +37,23 @@ function renderInline(raw: string): string {
     ),
   )
 
+  text = text.replace(/\$\$([^$\n]+?)\$\$/g, (_, expr) =>
+    stash(
+      `<span class="block my-3 py-2.5 px-4 rounded-2xl bg-white/[0.03] overflow-x-auto text-[#e8eaed]">${renderMath(expr, true)}</span>`,
+    ),
+  )
+
+  text = text.replace(/\\\[(.+?)\\\]/g, (_, expr) =>
+    stash(
+      `<span class="block my-3 py-2.5 px-4 rounded-2xl bg-white/[0.03] overflow-x-auto text-[#e8eaed]">${renderMath(expr, true)}</span>`,
+    ),
+  )
+
   text = text.replace(/\\\((.+?)\\\)/g, (_, expr) => stash(renderMath(expr, false)))
 
-  text = text.replace(/(?<!\\)\$([^$\n]+?)\$/g, (_, expr) => stash(renderMath(expr, false)))
+  text = text.replace(/(?<!\\)\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (_, expr) =>
+    stash(renderMath(expr, false)),
+  )
 
   text = escapeHtml(text)
 
@@ -55,6 +69,18 @@ function renderInline(raw: string): string {
   text = text.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em class="italic text-[#e8eaed]">$1</em>')
 
   return text.replace(/\u0000(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)] ?? '')
+}
+
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  return trimmed.split('|').map((cell) => cell.trim())
+}
+
+function isTableSeparator(line: string): boolean {
+  const trimmed = line.trim()
+  if (!trimmed.includes('|') || !trimmed.includes('-')) return false
+  const cells = splitTableRow(trimmed)
+  return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c))
 }
 
 export function renderMarkdown(source: string): string {
@@ -116,6 +142,37 @@ export function renderMarkdown(source: string): string {
       }
       out.push(
         `<div class="my-4 py-3 px-4 rounded-2xl bg-white/[0.03] overflow-x-auto text-[#e8eaed]">${renderMath(mathLines.join('\n'), true)}</div>`,
+      )
+      continue
+    }
+
+    if (trimmed.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      const headers = splitTableRow(trimmed)
+      i += 2
+      const rows: string[][] = []
+      while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+        rows.push(splitTableRow(lines[i]))
+        i += 1
+      }
+      const thead = `<thead><tr class="border-b border-white/[0.1]">${headers
+        .map(
+          (h) =>
+            `<th class="py-2.5 px-3 text-left text-xs font-medium text-[#d2d6dc]">${renderInline(h)}</th>`,
+        )
+        .join('')}</tr></thead>`
+      const tbody = `<tbody class="divide-y divide-white/[0.06]">${rows
+        .map(
+          (row) =>
+            `<tr>${headers
+              .map(
+                (_, colIdx) =>
+                  `<td class="py-2.5 px-3 text-sm text-[#e8eaed] align-top">${renderInline(row[colIdx] ?? '')}</td>`,
+              )
+              .join('')}</tr>`,
+        )
+        .join('')}</tbody>`
+      out.push(
+        `<div class="my-4 overflow-x-auto rounded-2xl bg-white/[0.02]"><table class="w-full border-collapse">${thead}${tbody}</table></div>`,
       )
       continue
     }
@@ -186,6 +243,7 @@ export function renderMarkdown(source: string): string {
         cur.startsWith('```') ||
         cur.startsWith('$$') ||
         cur.startsWith('\\[') ||
+        (cur.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) ||
         /^([-*_])\1{2,}$/.test(cur) ||
         /^#{1,6}\s+/.test(cur) ||
         cur.startsWith('>') ||

@@ -117,6 +117,13 @@
           loading = false
         }
       })
+
+    return () => {
+      if (copyTimer) {
+        clearTimeout(copyTimer)
+        copyTimer = null
+      }
+    }
   })
 
   function selectSibling(node: BranchNode, nextIndex: number) {
@@ -144,14 +151,23 @@
     abortController?.abort()
   }
 
-  async function syncMessagesAfterAbort(chatId: number) {
-    try {
-      const res = await chatApi.listMessages(chatId)
-      if (chat.id === chatId) {
+  async function syncMessagesAfterAbort(chatId: number, expectedText: string) {
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const snippet = expectedText.trim().slice(-24)
+
+    for (const delay of [150, 300]) {
+      await wait(delay)
+      if (chat.id !== chatId) return
+      try {
+        const res = await chatApi.listMessages(chatId)
+        if (chat.id !== chatId) return
         messages = res.messages
+        if (!snippet || res.messages.some((m) => m.role === 'assistant' && m.content.includes(snippet))) {
+          return
+        }
+      } catch {
+        return
       }
-    } catch {
-      return
     }
   }
 
@@ -226,8 +242,9 @@
       })
     } catch (err) {
       if (isAbortError(err)) {
+        const partial = streamingContent
         streamingContent = ''
-        await syncMessagesAfterAbort(chat.id)
+        await syncMessagesAfterAbort(chat.id, partial)
       } else {
         messages = messages.filter((m) => m.id !== tempUserId)
         error = err instanceof ApiError ? err.message : 'Failed to stream response'
@@ -267,8 +284,9 @@
       })
     } catch (err) {
       if (isAbortError(err)) {
+        const partial = streamingContent
         streamingContent = ''
-        await syncMessagesAfterAbort(chat.id)
+        await syncMessagesAfterAbort(chat.id, partial)
       } else {
         error = err instanceof ApiError ? err.message : 'Failed to regenerate response'
         streamingContent = ''
@@ -305,8 +323,9 @@
       })
     } catch (err) {
       if (isAbortError(err)) {
+        const partial = streamingContent
         streamingContent = ''
-        await syncMessagesAfterAbort(chat.id)
+        await syncMessagesAfterAbort(chat.id, partial)
       } else {
         error = err instanceof ApiError ? err.message : 'Failed to continue response'
         streamingContent = ''
