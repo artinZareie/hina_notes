@@ -27,13 +27,15 @@ type OpenAIClient struct {
 	apiKey     string
 	baseURL    string
 	model      string
+	maxTokens  int
 	httpClient *http.Client
 }
 
 type openAIChatRequest struct {
-	Model    string        `json:"model"`
-	Messages []ChatMessage `json:"messages"`
-	Stream   bool          `json:"stream"`
+	Model     string        `json:"model"`
+	Messages  []ChatMessage `json:"messages"`
+	Stream    bool          `json:"stream"`
+	MaxTokens int           `json:"max_tokens,omitempty"`
 }
 
 type openAIStreamChunk struct {
@@ -47,14 +49,15 @@ type openAIStreamChunk struct {
 	} `json:"error,omitempty"`
 }
 
-func NewOpenAIClient(apiKey, baseURL, model string, responseTimeout time.Duration) *OpenAIClient {
+func NewOpenAIClient(apiKey, baseURL, model string, responseTimeout time.Duration, maxTokens int) *OpenAIClient {
 	if responseTimeout <= 0 {
 		responseTimeout = 60 * time.Second
 	}
 	return &OpenAIClient{
-		apiKey:  strings.TrimSpace(apiKey),
-		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
-		model:   strings.TrimSpace(model),
+		apiKey:    strings.TrimSpace(apiKey),
+		baseURL:   strings.TrimRight(strings.TrimSpace(baseURL), "/"),
+		model:     strings.TrimSpace(model),
+		maxTokens: maxTokens,
 		httpClient: &http.Client{
 			Timeout: 0,
 			Transport: &http.Transport{
@@ -96,9 +99,10 @@ func (c *OpenAIClient) StreamCompletion(ctx context.Context, req StreamRequest, 
 	messages = append(messages, req.Messages...)
 
 	payload, err := json.Marshal(openAIChatRequest{
-		Model:    c.model,
-		Messages: messages,
-		Stream:   true,
+		Model:     c.model,
+		Messages:  messages,
+		Stream:    true,
+		MaxTokens: c.maxTokens,
 	})
 	if err != nil {
 		return "", fmt.Errorf("marshal llm request: %w", err)

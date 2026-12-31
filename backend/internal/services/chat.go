@@ -259,7 +259,7 @@ func (s *ChatService) ContinueMessage(
 		}
 	}
 
-	systemPrompt, err := buildSystemPrompt(chat, profile, false)
+	systemPrompt, err := buildSystemPrompt(chat, profile)
 	if err != nil {
 		return nil, err
 	}
@@ -305,11 +305,17 @@ func (s *ChatService) generateAssistantReply(
 	}
 
 	branchHistory := buildBranchHistory(allMessages, userMsgID)
-	llmMessages := make([]llm.ChatMessage, 0, len(branchHistory))
+	llmMessages := make([]llm.ChatMessage, 0, len(branchHistory)+1)
 	for _, m := range branchHistory {
 		llmMessages = append(llmMessages, llm.ChatMessage{
 			Role:    m.Role,
 			Content: m.Content,
+		})
+	}
+	if differentAngle {
+		llmMessages = append(llmMessages, llm.ChatMessage{
+			Role:    "user",
+			Content: prompts.RegenerateAngleInstruction(),
 		})
 	}
 
@@ -320,7 +326,7 @@ func (s *ChatService) generateAssistantReply(
 		}
 	}
 
-	systemPrompt, err := buildSystemPrompt(chat, profile, differentAngle)
+	systemPrompt, err := buildSystemPrompt(chat, profile)
 	if err != nil {
 		return nil, err
 	}
@@ -361,13 +367,12 @@ func (s *ChatService) generateAssistantReply(
 	return assistantMsg, nil
 }
 
-func buildSystemPrompt(chat *models.Chat, profile *models.LearnerProfile, differentAngle bool) (string, error) {
+func buildSystemPrompt(chat *models.Chat, profile *models.LearnerProfile) (string, error) {
 	data := prompts.SystemPromptData{
 		PersonaName:         chat.Persona.Name,
 		PersonaSystemPrompt: chat.Persona.SystemPrompt,
 		Topic:               chat.Topic,
 		ExplanationStyle:    chat.ExplanationStyle,
-		DifferentAngle:      differentAngle,
 	}
 
 	if profile != nil {

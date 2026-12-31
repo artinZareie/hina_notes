@@ -59,10 +59,11 @@ type MailConfig struct {
 }
 
 type LLMConfig struct {
-	APIKey  string
-	BaseURL string
-	Model   string
-	Timeout time.Duration
+	APIKey    string
+	BaseURL   string
+	Model     string
+	Timeout   time.Duration
+	MaxTokens int
 }
 
 type Config struct {
@@ -114,6 +115,10 @@ func LoadConfig() (Config, error) {
 	if llmTimeoutSec <= 0 {
 		llmTimeoutSec = 60
 	}
+	llmMaxTokens := GetEnvInt("llm_max_tokens", 1024)
+	if llmMaxTokens < 0 {
+		llmMaxTokens = 1024
+	}
 	verifyTTLHours := GetEnvInt("verification_token_ttl_hours", 24)
 	if verifyTTLHours <= 0 {
 		verifyTTLHours = 24
@@ -146,10 +151,11 @@ func LoadConfig() (Config, error) {
 			Encryption: GetEnv("mail_encryption", "none"),
 		},
 		LLMArgs: LLMConfig{
-			APIKey:  GetEnv("openapi_key", ""),
-			BaseURL: GetEnv("openapi_url", "https://api.metisai.ir"),
-			Model:   GetEnv("llm_model", "deepseek-flash"),
-			Timeout: time.Duration(llmTimeoutSec) * time.Second,
+			APIKey:    GetEnv("openapi_key", ""),
+			BaseURL:   GetEnv("openapi_url", "https://api.metisai.ir"),
+			Model:     GetEnv("llm_model", "deepseek-flash"),
+			Timeout:   time.Duration(llmTimeoutSec) * time.Second,
+			MaxTokens: llmMaxTokens,
 		},
 		FrontendUrl:          GetEnv("frontend_url", "localhost:8080"),
 		TOTPEncryptionKey:    GetEnv("totp_encryption_key", ""),

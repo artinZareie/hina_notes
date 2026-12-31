@@ -37,29 +37,28 @@ func init() {
 }
 
 type SystemPromptData struct {
-	PersonaName           string
-	PersonaSystemPrompt   string
-	Topic                 string
-	ExplanationStyle      string
-	HasProfile            bool
-	Role                  string
-	LearningLevel         string
-	Goals                 string
-	Interests             string
-	Background            string
-	DifferentAngle        bool
-	RegenerateInstruction string
+	PersonaName         string
+	PersonaSystemPrompt string
+	Topic               string
+	ExplanationStyle    string
+	HasProfile          bool
+	Role                string
+	LearningLevel       string
+	Goals               string
+	Interests           string
+	Background          string
 }
 
 func BuildSystemPrompt(data SystemPromptData) (string, error) {
-	if data.DifferentAngle {
-		data.RegenerateInstruction = regenerateAngleText
-	}
 	var buf bytes.Buffer
 	if err := systemPromptTmpl.Execute(&buf, data); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(buf.String()), nil
+}
+
+func RegenerateAngleInstruction() string {
+	return regenerateAngleText
 }
 
 func ContinueInstruction() string {
