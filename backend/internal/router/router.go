@@ -62,8 +62,8 @@ func New(cfg *config.Config, r *gin.Engine, db *gorm.DB) (*gin.Engine, error) {
 			userCtrl := controllers.NewUserController(userSvc, mailer, cfg)
 			userCtrl.RegisterRoutes(v1, authMW)
 
-			openaiClient := llm.NewOpenAIClient("", "", "")
-			chatSvc := services.NewChatService(chatRepo, openaiClient)
+			openaiClient := llm.NewOpenAIClient(cfg.LLMArgs.APIKey, cfg.LLMArgs.BaseURL, cfg.LLMArgs.Model)
+			chatSvc := services.NewChatService(chatRepo, profileRepo, openaiClient)
 			chatCtrl := controllers.NewChatController(chatSvc, cfg)
 			chatCtrl.RegisterRoutes(v1, authMW)
 		}

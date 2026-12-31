@@ -108,6 +108,17 @@ func (h *ChatController) RegisterRoutes(rg ginopenapi.Router, authMW *middleware
 		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
 		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
 	)
+
+	chats.POST("/:id/messages/regenerate", authMW.RequireAuth(), authMW.RequireConsent(h.cfg.TermsVersion), h.RegenerateMessage).With(
+		option.Summary("Regenerate an assistant response as a sibling branch via SSE"),
+		option.Security("cookieAuth"),
+		option.Request(new(dto.RegenerateMessageRequest)),
+		option.Response(http.StatusOK, new(dto.MessageResponse)),
+		option.Response(http.StatusBadRequest, new(dto.ErrorResponse)),
+		option.Response(http.StatusForbidden, new(dto.ErrorResponse)),
+		option.Response(http.StatusNotFound, new(dto.ErrorResponse)),
+		option.Response(http.StatusUnauthorized, new(dto.ErrorResponse)),
+	)
 }
 
 func (h *ChatController) ListPersonas(c *gin.Context) {
@@ -315,30 +326,7 @@ func (h *ChatController) StreamMessage(c *gin.Context) {
 		return
 	}
 
-	c.Header("Content-Type", "text/event-stream")
-	c.Header("Cache-Control", "no-cache")
-	c.Header("Connection", "keep-alive")
-	c.Header("X-Accel-Buffering", "no")
-	c.Status(http.StatusOK)
-
-	flusher, ok := c.Writer.(http.Flusher)
-	if ok {
-		flusher.Flush()
-	}
-
-	writeSSE := func(event string, payload any) error {
-		b, err := json.Marshal(payload)
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", event, b); err != nil {
-			return err
-		}
-		if flusher != nil {
-			flusher.Flush()
-		}
-		return nil
-	}
+	writeSSE := initSSE(c)
 
 	userMsg, assistantMsg, err := h.svc.StreamMessage(c.Request.Context(), user.ID, chatID, req.ParentID, req.Content, func(delta string) error {
 		return writeSSE("delta", gin.H{"delta": delta})
@@ -352,6 +340,76 @@ func (h *ChatController) StreamMessage(c *gin.Context) {
 		"user_message":      toMessageResponse(userMsg),
 		"assistant_message": toMessageResponse(assistantMsg),
 	})
+}
+
+func (h *ChatController) RegenerateMessage(c *gin.Context) {
+	user, ok := middlewares.CurrentUser(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	chatID, err := parseUintParam(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid chat id"})
+		return
+	}
+
+	var req dto.RegenerateMessageRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if _, err := h.svc.GetChat(c.Request.Context(), user.ID, chatID); err != nil {
+		if errors.Is(err, services.ErrChatNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load chat"})
+		return
+	}
+
+	writeSSE := initSSE(c)
+
+	assistantMsg, err := h.svc.RegenerateMessage(c.Request.Context(), user.ID, chatID, req.UserMessageID, req.DifferentAngle, func(delta string) error {
+		return writeSSE("delta", gin.H{"delta": delta})
+	})
+	if err != nil {
+		_ = writeSSE("error", gin.H{"error": err.Error()})
+		return
+	}
+
+	_ = writeSSE("done", gin.H{
+		"assistant_message": toMessageResponse(assistantMsg),
+	})
+}
+
+func initSSE(c *gin.Context) func(event string, payload any) error {
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("X-Accel-Buffering", "no")
+	c.Status(http.StatusOK)
+
+	flusher, ok := c.Writer.(http.Flusher)
+	if ok {
+		flusher.Flush()
+	}
+
+	return func(event string, payload any) error {
+		b, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		if _, err := fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", event, b); err != nil {
+			return err
+		}
+		if flusher != nil {
+			flusher.Flush()
+		}
+		return nil
+	}
 }
 
 func toPersonaResponse(p *models.Persona) dto.PersonaResponse {

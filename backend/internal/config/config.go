@@ -57,12 +57,19 @@ type MailConfig struct {
 	Encryption string
 }
 
+type LLMConfig struct {
+	APIKey  string
+	BaseURL string
+	Model   string
+}
+
 type Config struct {
 	Mode              LaunchMode
 	ServerArgs        ServerConfig
 	DatabaseArgs      DatabaseConnectionConfig
 	RedisArgs         RedisConfig
 	MailArgs          MailConfig
+	LLMArgs           LLMConfig
 	FrontendUrl       string
 	TOTPEncryptionKey string
 	TermsVersion      string
@@ -118,6 +125,11 @@ func LoadConfig() (Config, error) {
 			Password:   GetEnv("mail_password", ""),
 			From:       GetEnv("mail_from", "noreply@hina.local"),
 			Encryption: GetEnv("mail_encryption", "none"),
+		},
+		LLMArgs: LLMConfig{
+			APIKey:  GetEnv("openapi_key", ""),
+			BaseURL: GetEnv("openapi_url", "https://api.metisai.ir"),
+			Model:   GetEnv("llm_model", "deepseek-flash"),
 		},
 		FrontendUrl:       GetEnv("frontend_url", "localhost:8080"),
 		TOTPEncryptionKey: GetEnv("totp_encryption_key", ""),

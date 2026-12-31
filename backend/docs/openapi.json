@@ -413,6 +413,96 @@
         ]
       }
     },
+    "/api/v1/chats/{id}/messages/regenerate": {
+      "post": {
+        "summary": "Regenerate an assistant response as a sibling branch via SSE",
+        "description": "Regenerate an assistant response as a sibling branch via SSE",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DtoRegenerateMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoMessageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DtoErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/chats/{id}/messages/stream": {
       "post": {
         "summary": "Send a message and stream the assistant response via SSE",
@@ -1598,6 +1688,18 @@
           },
           "tagline": {
             "type": "string"
+          }
+        }
+      },
+      "DtoRegenerateMessageRequest": {
+        "type": "object",
+        "properties": {
+          "different_angle": {
+            "type": "boolean"
+          },
+          "user_message_id": {
+            "minimum": 0,
+            "type": "integer"
           }
         }
       },

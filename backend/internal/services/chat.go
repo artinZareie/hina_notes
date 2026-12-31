@@ -3,12 +3,12 @@ package services
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/artinZareie/hina_notes/backend/internal/dto"
 	"github.com/artinZareie/hina_notes/backend/internal/llm"
 	"github.com/artinZareie/hina_notes/backend/internal/models"
+	"github.com/artinZareie/hina_notes/backend/internal/prompts"
 	"github.com/artinZareie/hina_notes/backend/internal/repositories"
 	"gorm.io/gorm"
 )
@@ -17,15 +17,17 @@ var (
 	ErrPersonaNotFound       = errors.New("persona not found")
 	ErrChatNotFound          = errors.New("chat not found")
 	ErrParentMessageNotFound = errors.New("parent message not found")
+	ErrInvalidRegenTarget    = errors.New("can only regenerate from a user message")
 )
 
 type ChatService struct {
-	repo   *repositories.ChatRepository
-	openai *llm.OpenAIClient
+	repo     *repositories.ChatRepository
+	profiles *repositories.ProfileRepository
+	openai   *llm.OpenAIClient
 }
 
-func NewChatService(repo *repositories.ChatRepository, openai *llm.OpenAIClient) *ChatService {
-	return &ChatService{repo: repo, openai: openai}
+func NewChatService(repo *repositories.ChatRepository, profiles *repositories.ProfileRepository, openai *llm.OpenAIClient) *ChatService {
+	return &ChatService{repo: repo, profiles: profiles, openai: openai}
 }
 
 func (s *ChatService) ListPersonas(ctx context.Context) ([]models.Persona, error) {
@@ -172,12 +174,53 @@ func (s *ChatService) StreamMessage(
 		return nil, nil, err
 	}
 
-	allMessages, err := s.repo.ListMessagesByChatID(ctx, chat.ID)
+	assistantMsg, err := s.generateAssistantReply(ctx, userID, chat, userMsg.ID, false, onDelta)
 	if err != nil {
 		return userMsg, nil, err
 	}
 
-	branchHistory := buildBranchHistory(allMessages, userMsg.ID)
+	return userMsg, assistantMsg, nil
+}
+
+func (s *ChatService) RegenerateMessage(
+	ctx context.Context,
+	userID, chatID, userMessageID uint,
+	differentAngle bool,
+	onDelta func(delta string) error,
+) (*models.Message, error) {
+	chat, err := s.GetChat(ctx, userID, chatID)
+	if err != nil {
+		return nil, err
+	}
+
+	target, err := s.repo.FindMessageByIDAndChatID(ctx, userMessageID, chat.ID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrParentMessageNotFound
+		}
+		return nil, err
+	}
+	if target.Role != "user" {
+		return nil, ErrInvalidRegenTarget
+	}
+
+	return s.generateAssistantReply(ctx, userID, chat, target.ID, differentAngle, onDelta)
+}
+
+func (s *ChatService) generateAssistantReply(
+	ctx context.Context,
+	userID uint,
+	chat *models.Chat,
+	userMsgID uint,
+	differentAngle bool,
+	onDelta func(delta string) error,
+) (*models.Message, error) {
+	allMessages, err := s.repo.ListMessagesByChatID(ctx, chat.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	branchHistory := buildBranchHistory(allMessages, userMsgID)
 	llmMessages := make([]llm.ChatMessage, 0, len(branchHistory))
 	for _, m := range branchHistory {
 		llmMessages = append(llmMessages, llm.ChatMessage{
@@ -186,16 +229,25 @@ func (s *ChatService) StreamMessage(
 		})
 	}
 
-	systemPrompt := fmt.Sprintf("%s\nExplanation style: %s\nTopic: %s", chat.Persona.SystemPrompt, chat.ExplanationStyle, chat.Topic)
+	var profile *models.LearnerProfile
+	if s.profiles != nil {
+		if p, err := s.profiles.FindLearnerProfileByUserID(ctx, userID); err == nil {
+			profile = p
+		}
+	}
+
+	systemPrompt, err := buildSystemPrompt(chat, profile, differentAngle)
+	if err != nil {
+		return nil, err
+	}
 	fullReply, err := s.openai.StreamCompletion(ctx, llm.StreamRequest{
 		SystemPrompt: systemPrompt,
 		Messages:     llmMessages,
 	}, onDelta)
 	if err != nil {
-		return userMsg, nil, err
+		return nil, err
 	}
 
-	userMsgID := userMsg.ID
 	assistantMsg := &models.Message{
 		ChatID:   chat.ID,
 		ParentID: &userMsgID,
@@ -203,10 +255,35 @@ func (s *ChatService) StreamMessage(
 		Content:  fullReply,
 	}
 	if err := s.repo.CreateMessage(ctx, assistantMsg); err != nil {
-		return userMsg, nil, err
+		return nil, err
 	}
 
-	return userMsg, assistantMsg, nil
+	return assistantMsg, nil
+}
+
+func buildSystemPrompt(chat *models.Chat, profile *models.LearnerProfile, differentAngle bool) (string, error) {
+	data := prompts.SystemPromptData{
+		PersonaName:         chat.Persona.Name,
+		PersonaSystemPrompt: chat.Persona.SystemPrompt,
+		Topic:               chat.Topic,
+		ExplanationStyle:    chat.ExplanationStyle,
+		DifferentAngle:      differentAngle,
+	}
+
+	if profile != nil {
+		data.HasProfile = profile.Role != "" ||
+			profile.LearningLevel != "" ||
+			profile.Goals != "" ||
+			profile.Interests != "" ||
+			profile.Background != ""
+		data.Role = profile.Role
+		data.LearningLevel = profile.LearningLevel
+		data.Goals = profile.Goals
+		data.Interests = profile.Interests
+		data.Background = profile.Background
+	}
+
+	return prompts.BuildSystemPrompt(data)
 }
 
 func buildBranchHistory(all []models.Message, leafID uint) []models.Message {

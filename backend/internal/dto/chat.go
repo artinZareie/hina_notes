@@ -47,6 +47,13 @@ type SendMessageRequest struct {
 	Content  string `json:"content" binding:"required,min=1,max=4000"`
 }
 
+type RegenerateMessageRequest struct {
+	ChatIDParam
+	CSRFHeader
+	UserMessageID  uint `json:"user_message_id" binding:"required,min=1"`
+	DifferentAngle bool `json:"different_angle,omitempty"`
+}
+
 type ChatMessageResponse struct {
 	ID        uint      `json:"id"`
 	ChatID    uint      `json:"chat_id"`

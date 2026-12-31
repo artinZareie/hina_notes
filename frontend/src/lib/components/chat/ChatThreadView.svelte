@@ -1,5 +1,7 @@
 <script lang="ts">
   import ChatComposer from '../ChatComposer.svelte'
+  import MarkdownRenderer from '../MarkdownRenderer.svelte'
+  import MarkdownEditor from '../MarkdownEditor.svelte'
   import { chatApi, type Chat, type ChatMessage } from '../../api/chat'
   import { ApiError } from '../../api/client'
 
@@ -22,11 +24,14 @@
   let loading = $state(false)
   let streaming = $state(false)
   let streamingContent = $state('')
+  let regeneratingForUserMsgId = $state<number | null>(null)
   let error = $state('')
   let draft = $state('')
 
   let editingMessageId = $state<number | null>(null)
   let editDraft = $state('')
+  let copiedMessageId = $state<number | null>(null)
+  let copyTimer: ReturnType<typeof setTimeout> | null = null
 
   function toParentKey(parentId: number | null): string {
     return parentId === null ? 'root' : String(parentId)
@@ -81,6 +86,7 @@
     loading = true
     error = ''
     streamingContent = ''
+    regeneratingForUserMsgId = null
     selectedBranch = {}
     editingMessageId = null
     editDraft = ''
@@ -124,6 +130,21 @@
     editDraft = ''
   }
 
+  async function handleCopy(msgId: number, text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      copiedMessageId = msgId
+      if (copyTimer) clearTimeout(copyTimer)
+      copyTimer = setTimeout(() => {
+        if (copiedMessageId === msgId) {
+          copiedMessageId = null
+        }
+      }, 1500)
+    } catch {
+      error = 'Failed to copy to clipboard'
+    }
+  }
+
   async function sendWithParent(text: string, parentId: number | null) {
     const trimmed = text.trim()
     if (!trimmed || streaming) return
@@ -131,6 +152,7 @@
     error = ''
     streaming = true
     streamingContent = ''
+    regeneratingForUserMsgId = null
     editingMessageId = null
     editDraft = ''
 
@@ -158,15 +180,17 @@
           streamingContent += delta
         },
         onDone(payload) {
-          messages = [
-            ...messages.filter((m) => m.id !== tempUserId),
-            payload.user_message,
-            payload.assistant_message,
-          ]
-          selectedBranch = {
-            ...selectedBranch,
-            [parentKey]: payload.user_message.id,
-            [String(payload.user_message.id)]: payload.assistant_message.id,
+          if (payload.user_message) {
+            messages = [
+              ...messages.filter((m) => m.id !== tempUserId),
+              payload.user_message,
+              payload.assistant_message,
+            ]
+            selectedBranch = {
+              ...selectedBranch,
+              [parentKey]: payload.user_message.id,
+              [String(payload.user_message.id)]: payload.assistant_message.id,
+            }
           }
           streamingContent = ''
         },
@@ -177,6 +201,37 @@
       streamingContent = ''
     } finally {
       streaming = false
+    }
+  }
+
+  async function handleRegenerate(assistantMsg: ChatMessage, differentAngle = false) {
+    if (streaming || assistantMsg.parent_id === null) return
+    const userMsgId = assistantMsg.parent_id
+    error = ''
+    streaming = true
+    streamingContent = ''
+    regeneratingForUserMsgId = userMsgId
+
+    try {
+      await chatApi.regenerateMessage(chat.id, userMsgId, differentAngle, {
+        onDelta(delta) {
+          streamingContent += delta
+        },
+        onDone(payload) {
+          messages = [...messages, payload.assistant_message]
+          selectedBranch = {
+            ...selectedBranch,
+            [String(userMsgId)]: payload.assistant_message.id,
+          }
+          streamingContent = ''
+        },
+      })
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Failed to regenerate response'
+      streamingContent = ''
+    } finally {
+      streaming = false
+      regeneratingForUserMsgId = null
     }
   }
 
@@ -192,7 +247,7 @@
   }
 </script>
 
-<section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 pt-6 pb-36">
+<section class="flex-1 overflow-y-auto quiet-scroll px-5 md:px-8 pt-6 pb-48">
   <div class="max-w-3xl mx-auto space-y-8">
     <header class="pb-6 border-b border-white/[0.06] flex items-center gap-4">
       <div class="w-11 h-11 rounded-full overflow-hidden shrink-0 ring-1 ring-white/10">
@@ -213,7 +268,7 @@
 
     <div class="flex justify-end">
       <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[82%] text-[15px] leading-relaxed">
-        {chat.topic}
+        <MarkdownRenderer content={chat.topic} />
       </div>
     </div>
 
@@ -232,13 +287,7 @@
                 onsubmit={(e) => handleEditSubmit(node.message, e)}
                 class="w-full max-w-[86%] rounded-3xl bg-white/[0.04] p-4 space-y-3"
               >
-                <textarea
-                  bind:value={editDraft}
-                  rows="3"
-                  required
-                  disabled={streaming}
-                  class="w-full bg-transparent text-sm text-[#e8eaed] leading-relaxed resize-none focus:outline-none"
-                ></textarea>
+                <MarkdownEditor bind:value={editDraft} rows={3} disabled={streaming} />
                 <div class="flex items-center justify-end gap-2">
                   <button
                     type="button"
@@ -258,10 +307,10 @@
                 </div>
               </form>
             {:else}
-              <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[82%] text-[15px] leading-relaxed whitespace-pre-wrap">
-                {node.message.content}
+              <div class="user-bubble rounded-3xl rounded-tr-md px-5 py-3.5 max-w-[82%] text-[15px] leading-relaxed">
+                <MarkdownRenderer content={node.message.content} />
               </div>
-              <div class="flex items-center gap-2 px-1 text-[11px] text-[#9aa0a6]">
+              <div class="flex items-center gap-1.5 px-1 text-[11px] text-[#9aa0a6]">
                 {#if node.siblingCount > 1}
                   <div class="flex items-center gap-1">
                     <button
@@ -293,29 +342,116 @@
                 {/if}
                 <button
                   type="button"
+                  onclick={() => handleCopy(node.message.id, node.message.content)}
+                  title={copiedMessageId === node.message.id ? 'Copied' : 'Copy message'}
+                  aria-label="Copy message"
+                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed] transition-opacity"
+                >
+                  {#if copiedMessageId === node.message.id}
+                    <svg class="w-3.5 h-3.5 text-[#81c995]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  {:else}
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                  {/if}
+                </button>
+                <button
+                  type="button"
                   onclick={() => startEdit(node.message)}
                   disabled={streaming}
-                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 btn btn-xs btn-ghost rounded-full h-6 min-h-0 px-2 text-[11px] text-[#9aa0a6] hover:text-[#e8eaed] transition-opacity"
+                  title="Edit message"
+                  aria-label="Edit message"
+                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed] transition-opacity"
                 >
-                  Edit
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
                 </button>
               </div>
             {/if}
           </div>
         {:else}
-          <article class="text-[15px] leading-[1.7] text-[#e8eaed] whitespace-pre-wrap">
-            {node.message.content}
-          </article>
+          <div class="space-y-2 group">
+            {#if streaming && regeneratingForUserMsgId !== null && node.message.parent_id === regeneratingForUserMsgId}
+              <MarkdownRenderer content={streamingContent} streaming={true} />
+            {:else}
+              <MarkdownRenderer content={node.message.content} />
+              <div class="flex items-center gap-1.5 text-[11px] text-[#9aa0a6]">
+                {#if node.siblingCount > 1}
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onclick={() => selectSibling(node, node.siblingIndex - 1)}
+                      disabled={node.siblingIndex === 0 || streaming}
+                      class="btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed]"
+                      aria-label="Previous response"
+                    >
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                      </svg>
+                    </button>
+                    <span class="font-mono text-[11px] text-[#d2d6dc]">
+                      {node.siblingIndex + 1} / {node.siblingCount}
+                    </span>
+                    <button
+                      type="button"
+                      onclick={() => selectSibling(node, node.siblingIndex + 1)}
+                      disabled={node.siblingIndex === node.siblingCount - 1 || streaming}
+                      class="btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed]"
+                      aria-label="Next response"
+                    >
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                      </svg>
+                    </button>
+                  </div>
+                {/if}
+                <button
+                  type="button"
+                  onclick={() => handleCopy(node.message.id, node.message.content)}
+                  title={copiedMessageId === node.message.id ? 'Copied' : 'Copy response'}
+                  aria-label="Copy response"
+                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed] transition-opacity"
+                >
+                  {#if copiedMessageId === node.message.id}
+                    <svg class="w-3.5 h-3.5 text-[#81c995]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  {:else}
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                  {/if}
+                </button>
+                <button
+                  type="button"
+                  onclick={() => handleRegenerate(node.message, false)}
+                  disabled={streaming}
+                  title="Regenerate response"
+                  aria-label="Regenerate response"
+                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 btn btn-xs btn-ghost btn-circle h-6 w-6 min-h-0 text-[#9aa0a6] hover:text-[#e8eaed] transition-opacity"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                  </svg>
+                </button>
+              </div>
+            {/if}
+          </div>
         {/if}
       {/each}
 
-      {#if streaming}
-        <article class="text-[15px] leading-[1.7] text-[#e8eaed] whitespace-pre-wrap">
-          {streamingContent}<span class="inline-block w-1.5 h-4 ml-0.5 align-middle bg-[#a8c7fa] animate-pulse"></span>
-        </article>
+      {#if streaming && regeneratingForUserMsgId === null}
+        <MarkdownRenderer content={streamingContent} streaming={true} />
       {/if}
     {/if}
   </div>
 </section>
 
-<ChatComposer bind:value={draft} placeholder={`Message ${chat.persona.name}...`} onSend={handleSend} />
+<ChatComposer bind:value={draft} disabled={streaming} placeholder={`Message ${chat.persona.name}...`} onSend={handleSend} />

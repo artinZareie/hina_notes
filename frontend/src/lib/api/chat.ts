@@ -43,19 +43,19 @@ export interface UpdateChatPayload {
 
 export interface StreamHandlers {
   onDelta: (delta: string) => void
-  onDone?: (payload: { user_message: ChatMessage; assistant_message: ChatMessage }) => void
+  onDone?: (payload: { user_message?: ChatMessage; assistant_message: ChatMessage }) => void
 }
 
-async function openStream(chatId: number, content: string, parentId: number | null, retried = false): Promise<Response> {
+async function openPostStream(path: string, body: unknown, retried = false): Promise<Response> {
   const csrfToken = await getCsrfToken()
-  const res = await fetch(`${API_BASE}/api/v1/chats/${chatId}/messages/stream`, {
+  const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-CSRF-Token': csrfToken,
     },
     credentials: 'include',
-    body: JSON.stringify(parentId !== null ? { content, parent_id: parentId } : { content }),
+    body: JSON.stringify(body),
   })
 
   if (res.status === 403 && !retried) {
@@ -63,7 +63,7 @@ async function openStream(chatId: number, content: string, parentId: number | nu
     const payload = await clone.json().catch(() => null)
     if (payload && typeof payload.error === 'string' && payload.error.toLowerCase().includes('csrf')) {
       clearCsrfToken()
-      return openStream(chatId, content, parentId, true)
+      return openPostStream(path, body, true)
     }
   }
 
@@ -75,6 +75,49 @@ async function openStream(chatId: number, content: string, parentId: number | nu
   }
 
   return res
+}
+
+async function consumeSSE(res: Response, handlers: StreamHandlers) {
+  if (!res.body) {
+    throw new ApiError(500, 'Empty stream body')
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+
+    let sepIndex = buffer.indexOf('\n\n')
+    while (sepIndex !== -1) {
+      const rawBlock = buffer.slice(0, sepIndex)
+      buffer = buffer.slice(sepIndex + 2)
+      sepIndex = buffer.indexOf('\n\n')
+
+      let eventName = 'message'
+      let dataLine = ''
+      for (const line of rawBlock.split('\n')) {
+        if (line.startsWith('event:')) {
+          eventName = line.slice(6).trim()
+        } else if (line.startsWith('data:')) {
+          dataLine += line.slice(5).trim()
+        }
+      }
+
+      if (!dataLine) continue
+      const parsed = JSON.parse(dataLine)
+      if (eventName === 'delta' && typeof parsed.delta === 'string') {
+        handlers.onDelta(parsed.delta)
+      } else if (eventName === 'done') {
+        handlers.onDone?.(parsed)
+      } else if (eventName === 'error') {
+        throw new ApiError(500, parsed.error || 'Stream error')
+      }
+    }
+  }
 }
 
 export const chatApi = {
@@ -100,46 +143,20 @@ export const chatApi = {
     return request<{ messages: ChatMessage[] }>('GET', `/api/v1/chats/${chatId}/messages`)
   },
   async streamMessage(chatId: number, content: string, parentId: number | null, handlers: StreamHandlers) {
-    const res = await openStream(chatId, content, parentId)
-    if (!res.body) {
-      throw new ApiError(500, 'Empty stream body')
-    }
-
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-
-      let sepIndex = buffer.indexOf('\n\n')
-      while (sepIndex !== -1) {
-        const rawBlock = buffer.slice(0, sepIndex)
-        buffer = buffer.slice(sepIndex + 2)
-        sepIndex = buffer.indexOf('\n\n')
-
-        let eventName = 'message'
-        let dataLine = ''
-        for (const line of rawBlock.split('\n')) {
-          if (line.startsWith('event:')) {
-            eventName = line.slice(6).trim()
-          } else if (line.startsWith('data:')) {
-            dataLine += line.slice(5).trim()
-          }
-        }
-
-        if (!dataLine) continue
-        const parsed = JSON.parse(dataLine)
-        if (eventName === 'delta' && typeof parsed.delta === 'string') {
-          handlers.onDelta(parsed.delta)
-        } else if (eventName === 'done') {
-          handlers.onDone?.(parsed)
-        } else if (eventName === 'error') {
-          throw new ApiError(500, parsed.error || 'Stream error')
-        }
-      }
-    }
+    const body = parentId !== null ? { content, parent_id: parentId } : { content }
+    const res = await openPostStream(`/api/v1/chats/${chatId}/messages/stream`, body)
+    await consumeSSE(res, handlers)
+  },
+  async regenerateMessage(
+    chatId: number,
+    userMessageId: number,
+    differentAngle: boolean,
+    handlers: StreamHandlers,
+  ) {
+    const res = await openPostStream(`/api/v1/chats/${chatId}/messages/regenerate`, {
+      user_message_id: userMessageId,
+      different_angle: differentAngle,
+    })
+    await consumeSSE(res, handlers)
   },
 }
