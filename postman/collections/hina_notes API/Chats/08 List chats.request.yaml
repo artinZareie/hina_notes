@@ -1,0 +1,14 @@
+$kind: http-request
+name: List chats
+order: 8000
+method: GET
+url: '{{base_url}}/api/v1/chats'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.test('Contains the new chat', () => {
+      const data = pm.response.json();
+      pm.expect(data.chats.map(c => String(c.id))).to.include(String(pm.collectionVariables.get('chat_id')));
+    });

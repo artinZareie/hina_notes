@@ -1,0 +1,10 @@
+$kind: http-request
+name: Session is gone
+order: 7000
+method: GET
+url: '{{base_url}}/api/v1/users/me'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 401', () => pm.response.to.have.status(401));

@@ -1,0 +1,14 @@
+$kind: http-request
+name: Log out
+order: 12000
+method: POST
+url: '{{base_url}}/api/v1/users/auth/logout'
+headers:
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.collectionVariables.set('owner_email', pm.collectionVariables.get('test_email'));

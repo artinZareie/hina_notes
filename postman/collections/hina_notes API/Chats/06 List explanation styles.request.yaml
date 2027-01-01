@@ -1,0 +1,14 @@
+$kind: http-request
+name: List explanation styles
+order: 6000
+method: GET
+url: '{{base_url}}/api/v1/explanation-styles'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.test('Has styles list', () => {
+      const data = pm.response.json();
+      pm.expect(data.styles).to.be.an('array');
+    });

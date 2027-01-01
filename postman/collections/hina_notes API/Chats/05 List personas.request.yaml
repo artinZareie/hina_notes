@@ -1,0 +1,15 @@
+$kind: http-request
+name: List personas
+order: 5000
+method: GET
+url: '{{base_url}}/api/v1/personas'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.test('Has personas', () => {
+      const data = pm.response.json();
+      pm.expect(data.personas).to.have.length.at.least(5);
+      pm.collectionVariables.set('persona_id', data.personas[0].id);
+    });

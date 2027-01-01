@@ -1,0 +1,47 @@
+[
+  {
+    "case": "bad email",
+    "body": {
+      "email": "not-an-email",
+      "name": "Test User",
+      "password": "password123"
+    },
+    "expected_status": 400
+  },
+  {
+    "case": "empty email",
+    "body": {
+      "email": "",
+      "name": "Test User",
+      "password": "password123"
+    },
+    "expected_status": 400
+  },
+  {
+    "case": "empty name",
+    "body": {
+      "email": "case@example.com",
+      "name": "",
+      "password": "password123"
+    },
+    "expected_status": 400
+  },
+  {
+    "case": "short password",
+    "body": {
+      "email": "case@example.com",
+      "name": "Test User",
+      "password": "short"
+    },
+    "expected_status": 400
+  },
+  {
+    "case": "long name",
+    "body": {
+      "email": "case@example.com",
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "password": "password123"
+    },
+    "expected_status": 400
+  }
+]

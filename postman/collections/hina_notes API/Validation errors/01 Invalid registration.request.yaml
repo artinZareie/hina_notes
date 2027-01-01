@@ -1,0 +1,25 @@
+$kind: http-request
+name: Invalid registration
+order: 1000
+method: POST
+url: '{{base_url}}/api/v1/users/auth/register'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {{case_body}}
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    const body = pm.iterationData.get('body') || {"email": "not-an-email", "name": "Test User", "password": "password123"};
+    pm.collectionVariables.set('case_body', JSON.stringify(body));
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    const expected = Number(pm.iterationData.get('expected_status') || 400);
+    pm.test(`Status is ${expected}`, () => pm.response.to.have.status(expected));

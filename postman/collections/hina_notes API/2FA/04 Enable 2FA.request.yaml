@@ -1,0 +1,26 @@
+$kind: http-request
+name: Enable 2FA
+order: 4000
+method: POST
+url: '{{base_url}}/api/v1/users/auth/2fa/enable'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "code": "{{totp_code}}"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.test('Returns 4 recovery codes', () => {
+      const data = pm.response.json();
+      pm.expect(data.recovery_codes).to.have.lengthOf(4);
+      pm.collectionVariables.set('recovery_code', data.recovery_codes[0]);
+    });

@@ -1,0 +1,22 @@
+$kind: http-request
+name: Log in
+order: 8000
+method: POST
+url: '{{base_url}}/api/v1/users/auth/login'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{test_email}}",
+      "password": "{{test_password}}"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));

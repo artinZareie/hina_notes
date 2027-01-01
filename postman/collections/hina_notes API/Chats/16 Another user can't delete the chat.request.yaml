@@ -1,0 +1,13 @@
+$kind: http-request
+name: Another user can't delete the chat
+order: 16000
+method: DELETE
+url: '{{base_url}}/api/v1/chats/{{chat_id}}'
+headers:
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 404', () => pm.response.to.have.status(404));

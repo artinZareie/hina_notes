@@ -1,0 +1,14 @@
+$kind: http-request
+name: List messages
+order: 11000
+method: GET
+url: '{{base_url}}/api/v1/chats/{{chat_id}}/messages'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.test('No messages yet', () => {
+      const data = pm.response.json();
+      pm.expect(data.messages).to.be.an('array').that.is.empty;
+    });

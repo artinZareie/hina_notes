@@ -1,0 +1,24 @@
+$kind: http-request
+name: Create chat
+order: 7000
+method: POST
+url: '{{base_url}}/api/v1/chats'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "topic": "How does Raft prevent split-brain?",
+      "persona_id": {{persona_id}},
+      "explanation_style": "Use an analogy."
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 201', () => pm.response.to.have.status(201));
+    pm.collectionVariables.set('chat_id', pm.response.json().chat.id);

@@ -1,0 +1,11 @@
+$kind: http-request
+name: Get terms
+order: 3000
+method: GET
+url: '{{base_url}}/api/v1/terms'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.collectionVariables.set('terms_version', pm.response.json().version);

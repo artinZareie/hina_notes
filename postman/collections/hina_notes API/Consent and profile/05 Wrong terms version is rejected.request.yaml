@@ -1,0 +1,21 @@
+$kind: http-request
+name: Wrong terms version is rejected
+order: 5000
+method: POST
+url: '{{base_url}}/api/v1/users/me/consent'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "version": "0.0.0-invalid"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 400', () => pm.response.to.have.status(400));

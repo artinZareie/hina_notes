@@ -1,0 +1,29 @@
+$kind: http-request
+name: Register
+order: 13000
+method: POST
+url: '{{base_url}}/api/v1/users/auth/register'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{test_email}}",
+      "name": "Test User",
+      "password": "{{test_password}}"
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    pm.collectionVariables.set('test_email', `user${Date.now()}${Math.floor(Math.random() * 1000)}@example.com`);
+    pm.collectionVariables.set('test_password', 'password123');
+    pm.collectionVariables.unset('totp_secret');
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 201', () => pm.response.to.have.status(201));

@@ -1,0 +1,25 @@
+$kind: http-request
+name: Profile is blocked before consent
+order: 4000
+method: PUT
+url: '{{base_url}}/api/v1/users/me/profile'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "learning_level": "intermediate",
+      "goals": "Master distributed systems",
+      "interests": "Compilers",
+      "role": "Student",
+      "background": "CS major"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 403', () => pm.response.to.have.status(403));

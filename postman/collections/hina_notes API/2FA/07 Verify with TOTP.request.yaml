@@ -1,0 +1,21 @@
+$kind: http-request
+name: Verify with TOTP
+order: 7000
+method: POST
+url: '{{base_url}}/api/v1/users/auth/2fa/verify'
+headers:
+- key: Content-Type
+  value: application/json
+- key: X-CSRF-Token
+  value: '{{csrf_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "code": "{{totp_code}}"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));

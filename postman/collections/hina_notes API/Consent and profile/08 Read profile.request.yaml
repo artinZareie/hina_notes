@@ -1,0 +1,18 @@
+$kind: http-request
+name: Read profile
+order: 8000
+method: GET
+url: '{{base_url}}/api/v1/users/me/profile'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Status is 200', () => pm.response.to.have.status(200));
+    pm.test('Profile matches', () => {
+      const data = pm.response.json();
+      pm.expect(data.profile.learning_level).to.equal('intermediate');
+      pm.expect(data.profile.goals).to.equal('Master distributed systems');
+      pm.expect(data.profile.interests).to.equal('Compilers');
+      pm.expect(data.profile.role).to.equal('Student');
+      pm.expect(data.profile.background).to.equal('CS major');
+    });
