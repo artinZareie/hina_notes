@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UC4a Choose a Response Style: Sequence &amp; Communication Diagrams</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8ef;--card:#fff;--ink:#2a2118;--mute:#6f6354;--line:#f1e3d0;--or:#f08a00;--orbg:#fff0d9;--pu:#6d3bd2;--pubg:#efe8ff;--gr:#0f9d6e;--grbg:#dcf5ea;--rd:#d6365c;--rdbg:#ffe3ea;--bl:#2f6fed;--blbg:#e2ecff;--sh:0 6px 18px rgba(120,70,0,.10);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15110c;--card:#201a13;--ink:#f6ece0;--mute:#b3a592;--line:#3a2f22;--orbg:#3a2a10;--pubg:#2b2146;--grbg:#12342a;--rdbg:#43202b;--blbg:#1c2b4d;--sh:0 6px 18px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#15110c;--card:#201a13;--ink:#f6ece0;--mute:#b3a592;--line:#3a2f22;--orbg:#3a2a10;--pubg:#2b2146;--grbg:#12342a;--rdbg:#43202b;--blbg:#1c2b4d;--sh:0 6px 18px rgba(0,0,0,.4)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 56px}
+header{background:linear-gradient(120deg,#f59e0b,#f97316 60%,#ea580c);color:#fff;padding:44px 20px 78px;position:relative;overflow:hidden;clip-path:ellipse(120% 100% at 50% 0)}
+header .in{max-width:1040px;margin:0 auto;position:relative;z-index:1}
+header:before{content:"";position:absolute;right:-60px;top:-70px;width:300px;height:300px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+header:after{content:"";position:absolute;right:90px;bottom:-110px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.12)}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 6px;font-weight:700;line-height:1.15}
+header p{margin:0;font-size:16px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{background:rgba(255,255,255,.22);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:500}
+main{margin-top:-46px;position:relative;z-index:2}
+section{margin-top:28px}
+h2{font-size:22px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+h2 i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--orbg);display:grid;place-items:center;font-size:17px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:18px 20px;border:1px solid var(--line)}
+.grid{display:grid;gap:14px}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{color:var(--mute);margin:0;font-size:14px}
+.card p.lead{color:var(--ink);margin:0 0 10px}.card p.lead:last-child{margin:0}
+.note{color:var(--mute);font-size:13.5px;margin:-4px 0 12px}
+.pill{display:inline-block;border-radius:99px;padding:2px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.ai{background:var(--pubg);color:var(--pu)}.warn{background:var(--rdbg);color:var(--rd)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--orbg);border-radius:6px;padding:1px 6px}
+.tw{overflow-x:auto;border-radius:18px;box-shadow:var(--sh);background:var(--card);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+td,th{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top;text-align:left}
+th{background:var(--orbg);border-top:0;font-size:13px}
+td{color:var(--mute)}td b{color:var(--ink)}
+.uc{background:var(--orbg);color:var(--or);font-weight:700;border-radius:8px;padding:2px 9px;font-size:12px}
+.steps{margin:0;padding-left:18px}.steps li{margin-bottom:6px}.steps li:last-child{margin:0}
+.dg{padding:10px}
+.scroll{overflow-x:auto}
+.scroll svg{display:block;min-width:900px;width:100%;height:auto;font-family:Poppins,system-ui,sans-serif}
+footer{text-align:center;color:var(--mute);font-size:12px;margin-top:36px}
+/* svg */
+.pb{stroke-width:1.6}
+.cL{fill:var(--blbg);stroke:var(--bl)}.cU{fill:var(--orbg);stroke:var(--or)}.cG{fill:var(--pubg);stroke:var(--pu)}
+.cR{fill:var(--rdbg);stroke:var(--rd)}.cD{fill:var(--grbg);stroke:var(--gr)}.cP{fill:var(--card);stroke:var(--pu);stroke-dasharray:5 3}
+.pt{font-size:14px;font-weight:600;fill:var(--ink)}.pt.ul{text-decoration:underline}.ps{font-size:11px;fill:var(--mute)}
+.lf{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 5;opacity:.55}
+.ph{fill:var(--orbg);opacity:.75}.pht{font-size:13px;font-weight:600;fill:var(--or)}
+.ma{stroke:var(--ink);stroke-width:1.5;fill:none}.ma.rt{stroke-dasharray:6 4}.ma.er{stroke:var(--rd)}
+.mk{fill:var(--ink)}.mko{fill:none;stroke:var(--ink);stroke-width:1.5}.mke{fill:none;stroke:var(--rd);stroke-width:1.5}
+.ml{font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.ml.er,.cl.er{fill:var(--rd)}
+.mn{font-weight:700;fill:var(--or)}.er .mn,.ml.er .mn{fill:var(--rd)}
+.fr{fill:none;stroke:var(--pu);stroke-width:1.5}.frtab{fill:var(--pubg);stroke:var(--pu);stroke-width:1.5}
+.frtt{font-size:12px;font-weight:700;fill:var(--pu)}.frg{font-size:12px;fill:var(--pu);font-weight:500}
+.frel{stroke:var(--pu);stroke-width:1.5;stroke-dasharray:7 4}
+.lk{stroke:var(--mute);stroke-width:1.6}
+.cl{font-size:13px;fill:var(--ink)}
+.ar{fill:var(--ink)}.ar.er{fill:var(--rd)}
+
+.cl{paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>UC4a · Choose a Response Style</h1>
+<p>Sequence &amp; communication diagrams for the Explain It Differently project (hina_notes)</p>
+<div class="chips"><span class="chip">Shiraz University · Project 04</span><span class="chip">Priority P5 · Should</span><span class="chip">Sprint 2</span><span class="chip">27 messages</span></div>
+</div></header>
+<div class="wrap"><main>
+
+<section>
+<h2><i>📝</i>About this use case</h2>
+<div class="card">
+<p class="lead"><b>UC4a</b> lets a learner decide <em>how</em> an explanation is written: <span class="pill ai">simple</span> <span class="pill ai">analogy</span> <span class="pill ai">story</span> <span class="pill ai">step-by-step</span> <span class="pill ai">expert</span>. The chosen style is saved with the chat thread and is used for every message that follows, so the same concept can be re-explained in the learner’s own way.</p>
+<p class="lead">I picked it because it looks small but touches almost every layer of the system: the Svelte PWA, the Go/Gin API with its session and CSRF guard, Redis, PostgreSQL and the prompt compiler. It also links the first three use cases (account, consent, chat) to the AI loop that comes next (UC5).</p>
+</div>
+<div class="tw" style="margin-top:14px"><table>
+<tr><th style="width:190px">Item</th><th>Description</th></tr>
+<tr><td><b>Use case</b></td><td><span class="uc">UC4a</span> Choose a response style</td></tr>
+<tr><td><b>Primary actor</b></td><td>Learner. Supporting components: Svelte PWA, Go API, Redis, PostgreSQL, prompt compiler.</td></tr>
+<tr><td><b>Preconditions</b></td><td>Learner is logged in with email verification and 2FA (UC1), has accepted the agreements (UC14), has a profile (UC2) and has an existing chat thread (UC3).</td></tr>
+<tr><td><b>Trigger</b></td><td>Learner opens a chat thread and uses the style selector.</td></tr>
+<tr><td><b>Main flow</b></td><td>
+<ol class="steps">
+<li><b>Load (msgs 1–8):</b> the UI asks the API for the thread; the API checks the session in Redis, reads the thread, its current style and the consent flag from PostgreSQL, and the UI shows the picker with the current style marked.</li>
+<li><b>Choose (msgs 9–18):</b> the learner selects a style; the UI checks it is one of the five allowed values and sends a PATCH with the CSRF token; the API re-validates session, CSRF and the style value, updates <code>conversations.style</code> and confirms; the UI highlights the new style.</li>
+<li><b>Use (msgs 19–27):</b> the learner sends a message; the API stores it, loads profile and history, asks the prompt compiler to build a prompt in the saved style, stores the reply and returns it to the UI. For now the compiler returns a stub echo; the real LLM arrives with UC5.</li>
+</ol></td></tr>
+<tr><td><b>Alternative flows</b></td><td>
+<span class="pill warn">E1/E2</span> Invalid style, missing consent or a thread that is not the user’s: the API answers 422/403 and the UI reverts the picker and shows an error.<br>
+Expired or missing session: the guard answers 401 and the UI sends the learner back to login (UC1).</td></tr>
+<tr><td><b>Postcondition</b></td><td>The thread has exactly one saved style, and later messages in it are built with that style.</td></tr>
+<tr><td><b>Related use cases</b></td><td>Needs UC1, UC14, UC2, UC3. Used by UC5 (streamed explanation), UC7 (new angle) and paired with UC4b (persona).</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2><i>⏱️</i>Sequence diagram</h2>
+<p class="note">Time flows downward. Solid arrows are calls, open dashed arrows are returns, red arrows are the error branch inside the <b>alt</b> frame. Self-arrows are internal checks.</p>
+<div class="dg card"><div class="scroll"><svg viewBox="0 0 1210 1510" width="1210" height="1510" role="img" aria-label="Sequence diagram for UC4a Choose a response style" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" class="mko"/></marker>
+<marker id="ahe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" class="mke"/></marker>
+</defs>
+<rect class="pb cL" x="13" y="14" width="144" height="50" rx="12"/><text class="pt" x="85" y="36" text-anchor="middle">:Learner</text><text class="ps" x="85" y="53" text-anchor="middle">«actor»</text><line class="lf" x1="85" y1="64" x2="85" y2="1520"/><rect class="pb cU" x="218" y="14" width="144" height="50" rx="12"/><text class="pt" x="290" y="36" text-anchor="middle">:ChatUI</text><text class="ps" x="290" y="53" text-anchor="middle">Svelte 5 PWA</text><line class="lf" x1="290" y1="64" x2="290" y2="1520"/><rect class="pb cG" x="458" y="14" width="144" height="50" rx="12"/><text class="pt" x="530" y="36" text-anchor="middle">:GinAPI</text><text class="ps" x="530" y="53" text-anchor="middle">Go · Gin · GORM</text><line class="lf" x1="530" y1="64" x2="530" y2="1520"/><rect class="pb cR" x="678" y="14" width="144" height="50" rx="12"/><text class="pt" x="750" y="36" text-anchor="middle">:Redis</text><text class="ps" x="750" y="53" text-anchor="middle">sessions · CSRF</text><line class="lf" x1="750" y1="64" x2="750" y2="1520"/><rect class="pb cD" x="868" y="14" width="144" height="50" rx="12"/><text class="pt" x="940" y="36" text-anchor="middle">:PostgreSQL</text><text class="ps" x="940" y="53" text-anchor="middle">conversations · messages</text><line class="lf" x1="940" y1="64" x2="940" y2="1520"/><rect class="pb cP" x="1053" y="14" width="144" height="50" rx="12"/><text class="pt" x="1125" y="36" text-anchor="middle">:PromptCompiler</text><text class="ps" x="1125" y="53" text-anchor="middle">stub now · LLM in UC5</text><line class="lf" x1="1125" y1="64" x2="1125" y2="1520"/>
+<rect class="fr" x="228" y="760" width="774" height="310" rx="6"/><rect class="ph" x="6" y="112" width="1198" height="26" rx="13"/><text class="pht" x="22" y="130">A · Open the thread and read the current style</text><line class="ma" x1="85" y1="166" x2="284" y2="166" marker-end="url(#ah)"/><text class="ml" x="187.5" y="159" text-anchor="middle"><tspan class="mn">1</tspan> open chat thread</text><line class="ma" x1="290" y1="206" x2="524" y2="206" marker-end="url(#ah)"/><text class="ml" x="410.0" y="199" text-anchor="middle"><tspan class="mn">2</tspan> GET /conversations/:id</text><line class="ma" x1="530" y1="246" x2="744" y2="246" marker-end="url(#ah)"/><text class="ml" x="640.0" y="239" text-anchor="middle"><tspan class="mn">3</tspan> load session (cookie)</text><line class="ma rt" x1="750" y1="286" x2="536" y2="286" marker-end="url(#ahr)"/><text class="ml" x="640.0" y="279" text-anchor="middle"><tspan class="mn">4</tspan> session: user_id</text><line class="ma" x1="530" y1="326" x2="934" y2="326" marker-end="url(#ah)"/><text class="ml" x="735.0" y="319" text-anchor="middle"><tspan class="mn">5</tspan> SELECT thread, style, consent</text><line class="ma rt" x1="940" y1="366" x2="536" y2="366" marker-end="url(#ahr)"/><text class="ml" x="735.0" y="359" text-anchor="middle"><tspan class="mn">6</tspan> thread + current style</text><line class="ma rt" x1="530" y1="406" x2="296" y2="406" marker-end="url(#ahr)"/><text class="ml" x="410.0" y="399" text-anchor="middle"><tspan class="mn">7</tspan> 200 thread + style</text><line class="ma rt" x1="290" y1="446" x2="91" y2="446" marker-end="url(#ahr)"/><text class="ml" x="187.5" y="439" text-anchor="middle"><tspan class="mn">8</tspan> show picker, mark current</text><rect class="ph" x="6" y="480" width="1198" height="26" rx="13"/><text class="pht" x="22" y="498">B · Choose and save a new style</text><line class="ma" x1="85" y1="534" x2="284" y2="534" marker-end="url(#ah)"/><text class="ml" x="187.5" y="527" text-anchor="middle"><tspan class="mn">9</tspan> select “Analogy”</text><path class="ma" d="M290 568 h38 v22 h-32" fill="none" marker-end="url(#ah)"/><text class="ml" x="336" y="583"><tspan class="mn">10</tspan> check value ∈ 5 styles</text><line class="ma" x1="290" y1="614" x2="524" y2="614" marker-end="url(#ah)"/><text class="ml" x="410.0" y="607" text-anchor="middle"><tspan class="mn">11</tspan> PATCH {style} + CSRF token</text><line class="ma" x1="530" y1="654" x2="744" y2="654" marker-end="url(#ah)"/><text class="ml" x="640.0" y="647" text-anchor="middle"><tspan class="mn">12</tspan> validate session + CSRF</text><line class="ma rt" x1="750" y1="694" x2="536" y2="694" marker-end="url(#ahr)"/><text class="ml" x="640.0" y="687" text-anchor="middle"><tspan class="mn">13</tspan> session OK</text><path class="ma" d="M530 728 h38 v22 h-32" fill="none" marker-end="url(#ah)"/><text class="ml" x="576" y="743"><tspan class="mn">14</tspan> validate style enum</text><line class="ma" x1="530" y1="804" x2="934" y2="804" marker-end="url(#ah)"/><text class="ml" x="735.0" y="797" text-anchor="middle"><tspan class="mn">15</tspan> UPDATE conversations SET style</text><line class="ma rt" x1="940" y1="844" x2="536" y2="844" marker-end="url(#ahr)"/><text class="ml" x="735.0" y="837" text-anchor="middle"><tspan class="mn">16</tspan> 1 row updated</text><line class="ma rt" x1="530" y1="884" x2="296" y2="884" marker-end="url(#ahr)"/><text class="ml" x="410.0" y="877" text-anchor="middle"><tspan class="mn">17</tspan> 200 {style}</text><line class="ma rt" x1="290" y1="924" x2="91" y2="924" marker-end="url(#ahr)"/><text class="ml" x="187.5" y="917" text-anchor="middle"><tspan class="mn">18</tspan> highlight chosen style</text><line class="ma er" x1="530" y1="998" x2="296" y2="998" marker-end="url(#ahe)"/><text class="ml er" x="410.0" y="991" text-anchor="middle"><tspan class="mn">E1</tspan> 422 / 403 error</text><line class="ma er" x1="290" y1="1038" x2="91" y2="1038" marker-end="url(#ahe)"/><text class="ml er" x="187.5" y="1031" text-anchor="middle"><tspan class="mn">E2</tspan> revert picker + show error</text><path class="frtab" d="M228 760 h46 v16 l-8 8 h-38 z"/><text class="frtt" x="236" y="775">alt</text><text class="frg" x="284" y="775">[valid style · consent given · owner]</text><line class="frel" x1="228" y1="950" x2="1002" y2="950"/><text class="frg" x="236" y="965">[invalid style · no consent · not owner]</text><rect class="ph" x="6" y="1086" width="1198" height="26" rx="13"/><text class="pht" x="22" y="1104">C · Next message is written in the saved style</text><line class="ma" x1="85" y1="1140" x2="284" y2="1140" marker-end="url(#ah)"/><text class="ml" x="187.5" y="1133" text-anchor="middle"><tspan class="mn">19</tspan> type and send message</text><line class="ma" x1="290" y1="1180" x2="524" y2="1180" marker-end="url(#ah)"/><text class="ml" x="410.0" y="1173" text-anchor="middle"><tspan class="mn">20</tspan> POST …/messages + CSRF</text><line class="ma" x1="530" y1="1220" x2="934" y2="1220" marker-end="url(#ah)"/><text class="ml" x="735.0" y="1213" text-anchor="middle"><tspan class="mn">21</tspan> INSERT user message; load profile + history</text><line class="ma rt" x1="940" y1="1260" x2="536" y2="1260" marker-end="url(#ahr)"/><text class="ml" x="735.0" y="1253" text-anchor="middle"><tspan class="mn">22</tspan> profile + history</text><line class="ma" x1="530" y1="1300" x2="1119" y2="1300" marker-end="url(#ah)"/><text class="ml" x="827.5" y="1293" text-anchor="middle"><tspan class="mn">23</tspan> compile(style, profile, history)</text><line class="ma rt" x1="1125" y1="1340" x2="536" y2="1340" marker-end="url(#ahr)"/><text class="ml" x="827.5" y="1333" text-anchor="middle"><tspan class="mn">24</tspan> prompt / stub echo reply</text><line class="ma" x1="530" y1="1380" x2="934" y2="1380" marker-end="url(#ah)"/><text class="ml" x="735.0" y="1373" text-anchor="middle"><tspan class="mn">25</tspan> INSERT assistant message</text><line class="ma rt" x1="530" y1="1420" x2="296" y2="1420" marker-end="url(#ahr)"/><text class="ml" x="410.0" y="1413" text-anchor="middle"><tspan class="mn">26</tspan> 201 assistant reply</text><line class="ma rt" x1="290" y1="1460" x2="91" y2="1460" marker-end="url(#ahr)"/><text class="ml" x="187.5" y="1453" text-anchor="middle"><tspan class="mn">27</tspan> render in message feed</text>
+</svg></div></div>
+</section>
+
+<section>
+<h2><i>🕸️</i>Communication diagram</h2>
+<p class="note">The same 27 messages, now organised by <em>who talks to whom</em>. Numbers match the sequence diagram. Triangles show the direction of each message: above or left of a link is the first-to-second direction, below or right is the reply. Underlined names are objects, and the Learner is the actor.</p>
+<div class="dg card"><div class="scroll"><svg viewBox="0 0 1270 700" width="1270" height="700" role="img" aria-label="Communication diagram for UC4a Choose a response style" xmlns="http://www.w3.org/2000/svg"><line class="lk" x1="172.0" y1="360" x2="325.0" y2="360"/><line class="lk" x1="485.0" y1="360" x2="705.0" y2="360"/><line class="lk" x1="865.0" y1="360" x2="1095.0" y2="360"/><line class="lk" x1="785" y1="333.0" x2="785" y2="147.0"/><line class="lk" x1="785" y1="387.0" x2="785" y2="583.0"/><polygon class="ar" points="173.0,340 183.0,344 173.0,348"/><text class="cl" x="191.0" y="348" text-anchor="start"><tspan class="mn">19</tspan> send message</text><polygon class="ar" points="173.0,320 183.0,324 173.0,328"/><text class="cl" x="191.0" y="328" text-anchor="start"><tspan class="mn">9</tspan> select style</text><polygon class="ar" points="173.0,300 183.0,304 173.0,308"/><text class="cl" x="191.0" y="308" text-anchor="start"><tspan class="mn">1</tspan> open chat</text><polygon class="ar" points="185.0,374 175.0,378 185.0,382"/><text class="cl" x="191.0" y="382" text-anchor="start"><tspan class="mn">8</tspan> show picker</text><polygon class="ar" points="185.0,394 175.0,398 185.0,402"/><text class="cl" x="191.0" y="402" text-anchor="start"><tspan class="mn">18</tspan> highlight style</text><polygon class="ar" points="185.0,414 175.0,418 185.0,422"/><text class="cl" x="191.0" y="422" text-anchor="start"><tspan class="mn">27</tspan> render reply</text><polygon class="ar er" points="185.0,434 175.0,438 185.0,442"/><text class="cl er" x="191.0" y="442" text-anchor="start"><tspan class="mn">E2</tspan> revert + error</text><polygon class="ar" points="500.0,340 510.0,344 500.0,348"/><text class="cl" x="518.0" y="348" text-anchor="start"><tspan class="mn">20</tspan> POST message</text><polygon class="ar" points="500.0,320 510.0,324 500.0,328"/><text class="cl" x="518.0" y="328" text-anchor="start"><tspan class="mn">11</tspan> PATCH style</text><polygon class="ar" points="500.0,300 510.0,304 500.0,308"/><text class="cl" x="518.0" y="308" text-anchor="start"><tspan class="mn">2</tspan> GET thread</text><polygon class="ar" points="512.0,374 502.0,378 512.0,382"/><text class="cl" x="518.0" y="382" text-anchor="start"><tspan class="mn">7</tspan> thread + style</text><polygon class="ar" points="512.0,394 502.0,398 512.0,402"/><text class="cl" x="518.0" y="402" text-anchor="start"><tspan class="mn">17</tspan> 200 style saved</text><polygon class="ar" points="512.0,414 502.0,418 512.0,422"/><text class="cl" x="518.0" y="422" text-anchor="start"><tspan class="mn">26</tspan> 201 reply</text><polygon class="ar er" points="512.0,434 502.0,438 512.0,442"/><text class="cl er" x="518.0" y="442" text-anchor="start"><tspan class="mn">E1</tspan> 422 / 403</text><polygon class="ar" points="866.0,340 876.0,344 866.0,348"/><text class="cl" x="884.0" y="348" text-anchor="start"><tspan class="mn">25</tspan> INSERT reply</text><polygon class="ar" points="866.0,320 876.0,324 866.0,328"/><text class="cl" x="884.0" y="328" text-anchor="start"><tspan class="mn">21</tspan> INSERT msg + load profile</text><polygon class="ar" points="866.0,300 876.0,304 866.0,308"/><text class="cl" x="884.0" y="308" text-anchor="start"><tspan class="mn">15</tspan> UPDATE style</text><polygon class="ar" points="866.0,280 876.0,284 866.0,288"/><text class="cl" x="884.0" y="288" text-anchor="start"><tspan class="mn">5</tspan> SELECT thread, consent</text><polygon class="ar" points="878.0,374 868.0,378 878.0,382"/><text class="cl" x="884.0" y="382" text-anchor="start"><tspan class="mn">6</tspan> thread + style</text><polygon class="ar" points="878.0,394 868.0,398 878.0,402"/><text class="cl" x="884.0" y="402" text-anchor="start"><tspan class="mn">16</tspan> 1 row updated</text><polygon class="ar" points="878.0,414 868.0,418 878.0,422"/><text class="cl" x="884.0" y="422" text-anchor="start"><tspan class="mn">22</tspan> profile + history</text><polygon class="ar" points="767,224 771,214 775,224"/><text class="cl" x="761" y="222" text-anchor="end"><tspan class="mn">3</tspan> load session</text><polygon class="ar" points="767,244 771,234 775,244"/><text class="cl" x="761" y="242" text-anchor="end"><tspan class="mn">12</tspan> validate session + CSRF</text><polygon class="ar" points="795,212 799,222 803,212"/><text class="cl" x="809" y="222" text-anchor="start"><tspan class="mn">4</tspan> session: user_id</text><polygon class="ar" points="795,232 799,242 803,232"/><text class="cl" x="809" y="242" text-anchor="start"><tspan class="mn">13</tspan> session OK</text><polygon class="ar" points="767,468 771,478 775,468"/><text class="cl" x="761" y="478" text-anchor="end"><tspan class="mn">23</tspan> compile(style, profile, history)</text><polygon class="ar" points="795,480 799,470 803,480"/><text class="cl" x="809" y="478" text-anchor="start"><tspan class="mn">24</tspan> prompt / stub reply</text><g><path class="lk" d="M381 387 v26 h48 v-26" fill="none"/><text class="cl" x="405" y="432" text-anchor="middle"><tspan class="mn">10</tspan> check value ∈ 5 styles</text></g><g><path class="lk" d="M755 333 v-26 h-48 v26" fill="none"/><text class="cl" x="773" y="298" text-anchor="end"><tspan class="mn">14</tspan> validate style enum</text></g><rect class="pb cL" x="12.0" y="333.0" width="160" height="54" rx="12"/><text class="pt ul" x="92" y="357" text-anchor="middle">:Learner</text><text class="ps" x="92" y="374" text-anchor="middle">«actor»</text><rect class="pb cU" x="325.0" y="333.0" width="160" height="54" rx="12"/><text class="pt ul" x="405" y="357" text-anchor="middle">:ChatUI</text><text class="ps" x="405" y="374" text-anchor="middle">Svelte 5 PWA</text><rect class="pb cG" x="705.0" y="333.0" width="160" height="54" rx="12"/><text class="pt ul" x="785" y="357" text-anchor="middle">:GinAPI</text><text class="ps" x="785" y="374" text-anchor="middle">Go · Gin · GORM</text><rect class="pb cD" x="1095.0" y="333.0" width="160" height="54" rx="12"/><text class="pt ul" x="1175" y="357" text-anchor="middle">:PostgreSQL</text><text class="ps" x="1175" y="374" text-anchor="middle">conversations · messages</text><rect class="pb cR" x="705.0" y="93.0" width="160" height="54" rx="12"/><text class="pt ul" x="785" y="117" text-anchor="middle">:Redis</text><text class="ps" x="785" y="134" text-anchor="middle">sessions · CSRF</text><rect class="pb cP" x="705.0" y="583.0" width="160" height="54" rx="12"/><text class="pt ul" x="785" y="607" text-anchor="middle">:PromptCompiler</text><text class="ps" x="785" y="624" text-anchor="middle">stub now · LLM in UC5</text></svg></div></div>
+</section>
+
+<section>
+<h2><i>💡</i>Design notes</h2>
+<div class="grid g3">
+<div class="card"><h3>Validate twice</h3><p>The UI checks the style value for quick feedback (msg 10), but the API checks again (msg 14). The server never trusts the client.</p></div>
+<div class="card"><h3>Style lives on the thread</h3><p>One <code>style</code> field on <code>conversations</code> keeps the choice across reloads and devices, and gives the prompt compiler a single source of truth.</p></div>
+<div class="card"><h3>No LLM needed yet</h3><p>The compiler is a stub in this sprint, so the whole loop can be demoed and tested before the real model is connected in UC5.</p></div>
+</div>
+</section>
+
+</main>
+<footer>Shiraz University · Fall 2026 · Project 04 · UC4a diagrams · December 2026</footer>
+</div>
+</body>
+</html>

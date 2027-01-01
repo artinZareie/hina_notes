@@ -8,8 +8,8 @@ import (
 
 type EmailVerificationToken struct {
 	gorm.Model
-	UserID    uint      `gorm.Index;not null`
-	TokenHash string    `gorm.Size(64);uniqueIndex;not null`
-	ExpiresAt time.Time `gorm.Index;not null`
+	UserID    uint      `gorm:"index;not null"`
+	TokenHash string    `gorm:"size:64;uniqueIndex;not null"`
+	ExpiresAt time.Time `gorm:"index;not null"`
 	UsedAt    *time.Time
 }

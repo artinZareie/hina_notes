@@ -172,6 +172,10 @@ func (r *UserRepository) DeleteCascade(ctx context.Context, userID uint) error {
 		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.LearnerProfile{}).Error; err != nil {
 			return err
 		}
+		chatIDs := tx.Unscoped().Model(&models.Chat{}).Select("id").Where("user_id = ?", userID)
+		if err := tx.Unscoped().Where("chat_id IN (?)", chatIDs).Delete(&models.Message{}).Error; err != nil {
+			return err
+		}
 		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&models.Chat{}).Error; err != nil {
 			return err
 		}
